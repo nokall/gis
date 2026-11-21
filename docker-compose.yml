@@ -22,6 +22,9 @@ services:
     container_name: gis_app
     environment:
       DB_HOST: db
+      DB_PORT: "1433"
+      DB_NAME: gis_pipeline
+      DB_USER: sa
       DB_PASSWORD: ${MSSQL_SA_PASSWORD}
     depends_on:
       db:
