@@ -1,10 +1,24 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
+# Секреты и настройки
+.env
 
-# Virtual environments
-.venv
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Полные LAS-файлы (исключены из репозитория из-за объёма)
+data/raw/
+
+# Результаты обмена, формируемые автоматически
+exchange/out/*.csv
+exchange/errors/*.csv
+
+# Служебные файлы IDE и ОС
+.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+# ��������� ����� ����
+*.bak

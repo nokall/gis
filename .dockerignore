@@ -1,0 +1,16 @@
+.env
+.git
+.gitlab
+.github
+.vscode
+.idea
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+venv
+data/raw
+exchange/out
+exchange/errors
+docs
+README.md

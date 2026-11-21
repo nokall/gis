@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Тесты: граничные (boundary)",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps app pytest -v -m boundary",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Данные: сгенерировать со сбоями",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps app python -m app.main simulate",
+      "problemMatcher": []
+    },
+    {
+      "label": "Стенд: запустить",
+      "type": "shell",
+      "command": "docker compose up -d",
+      "problemMatcher": []
+    },
+    {
+      "label": "Стенд: остановить",
+      "type": "shell",
+      "command": "docker compose down",
+      "problemMatcher": []
+    }
+  ]
+}

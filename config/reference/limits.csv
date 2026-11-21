@@ -1,0 +1,6 @@
+mnemonic;alias;unit;min;max;threshold_low;threshold_high
+Gamma;GR;API;0;200;;
+Resistivity;RES;ohm.m;0.1;2000;;
+Porosity;POR;v/v;0;0.5;;
+Permeability;PERM;mD;0.01;10000;;
+LITH;LITH;;;;
