@@ -38,12 +38,24 @@ def _parse_header_line(line: str) -> tuple[str, str, str] | None:
         return None
     before, _, _ = raw.partition(":")
     parts = before.split(maxsplit=2)
-    if len(parts) < 3:
+    
+    if not parts:
         return None
-    mnem = parts[0].upper()
-    unit = parts[1].lstrip(".").rstrip(".")
-    value = parts[2].strip()
-    return mnem, unit, value
+        
+    mnem = parts[0].upper().rstrip(".")
+    
+    if len(parts) == 1:
+        return mnem, "", ""
+    elif len(parts) == 2:
+        # Обработка случая, когда единица измерения отсутствует: "VERS. 2.0"
+        if parts[1].startswith("."):
+            return mnem, parts[1].lstrip("."), ""
+        else:
+            return mnem, "", parts[1].strip()
+    else:
+        unit = parts[1].lstrip(".")
+        value = parts[2].strip()
+        return mnem, unit, value
 
 
 def _parse_curve_line(line: str) -> dict[str, str] | None:
