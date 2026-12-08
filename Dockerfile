@@ -14,4 +14,4 @@ COPY exchange ./exchange
 COPY tests ./tests
 COPY pyproject.toml .
 
-CMD ["python", "-m", "flask", "--app", "app.web", "run", "--host", "0.0.0.0", "--port", "5000"]
+CMD ["sh", "-c", "python -m app.main init && exec python -m flask --app app.web run --host=0.0.0.0 --port=5000"]

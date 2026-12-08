@@ -58,13 +58,15 @@ def index():
     if _selection(request.args):
         return redirect(url_for("anomaly_catalog", **request.args.to_dict()))
     wells = []
+    status = 200
     try:
         with db.connection(retries=1) as conn:
             wells = storage.summary(conn.cursor(as_dict=True))
     except Exception:
+        status = 503
         app.logger.exception("Could not read well data")
         flash("Не удалось получить данные из SQL Server.", "error")
-    return render_template("index.html", files=sorted(_las_files()), wells=wells)
+    return render_template("index.html", files=sorted(_las_files()), wells=wells), status
 
 
 @app.get("/anomalies")

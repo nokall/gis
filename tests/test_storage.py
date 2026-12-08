@@ -57,3 +57,21 @@ def test_rebuild_grid_restores_leading_trailing_and_interior_gaps():
     grid, curves = rebuild_grid(rows, 0.5, 0.5, 5)
     assert grid == [0.5, 1, 1.5, 2, 2.5]
     assert curves == {"GR": [None, 2, None, 4, None], "RES": [None, None, 3, None, None]}
+
+
+@pytest.mark.edge
+def test_init_retries_sql_server_recovery_only(monkeypatch):
+    from pymssql import OperationalError
+    from app import main
+
+    cursor = Mock()
+    monkeypatch.setattr(main.time, "sleep", Mock())
+    cursor.execute.side_effect = [OperationalError(904, b"starting"), None]
+    main._execute_init_batch(cursor, "USE gis_pipeline")
+    assert cursor.execute.call_count == 2
+
+    cursor.reset_mock()
+    cursor.execute.side_effect = OperationalError(50001, b"old schema")
+    with pytest.raises(OperationalError):
+        main._execute_init_batch(cursor, "USE gis_pipeline")
+    cursor.execute.assert_called_once()

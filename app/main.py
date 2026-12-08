@@ -3,9 +3,24 @@
 import argparse
 import re
 import sys
+import time
 from pathlib import Path
 
 RAW = Path("data/raw")
+
+
+def _execute_init_batch(cur, sql):
+    from pymssql import OperationalError
+
+    # master can already accept queries while the project database is recovering.
+    for attempt in range(30):
+        try:
+            cur.execute(sql)
+            return
+        except OperationalError as error:
+            if error.args[:1] != (904,) or attempt == 29:
+                raise
+            time.sleep(1)
 
 
 def cmd_init():
@@ -17,7 +32,7 @@ def cmd_init():
         cur = conn.cursor()
         for part in parts:
             if part.strip():
-                cur.execute(part.strip())
+                _execute_init_batch(cur, part.strip())
     with db.transaction() as conn:
         cur = conn.cursor(as_dict=True)
         storage.lock_registry(cur)
