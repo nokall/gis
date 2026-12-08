@@ -1,43 +1,138 @@
 from __future__ import annotations
 
+import csv
 import math
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Sequence
 
 
 @dataclass
 class CurveLimit:
     mnemonic: str
-    unit: str
-    min_value: float | None
-    max_value: float | None
+    unit: str = ""
+    min_value: float | None = None
+    max_value: float | None = None
+    alias: str | None = None
+    kind: str = "numeric"
+    scale: str = "lin"
+    role: str | None = None
+    pair: str | None = None
+    eps: float | None = None
+    spike_k: float | None = None
+    window: int | None = None
+    flat_len: int | None = None
+    step_k: float | None = None
+    corr_min: float | None = None
+    washout: float | None = None
+
+    @property
+    def name(self) -> str:
+        return (self.alias or self.mnemonic).upper()
 
 
-def read_limits(path: str) -> dict[str, CurveLimit]:
-    limits: dict[str, CurveLimit] = {}
-    with open(path, encoding="utf-8") as f:
-        header = f.readline().strip().split(";")
-        for line in f:
-            if not line.strip():
-                continue
-            parts = line.strip().split(";")
-            row = dict(zip(header, parts))
-            mnem = row["mnemonic"].upper()
-            limits[mnem] = CurveLimit(
-                mnemonic=mnem,
-                unit=row.get("unit", ""),
-                min_value=_to_float_or_none(row.get("min")),
-                max_value=_to_float_or_none(row.get("max")),
-            )
+@dataclass
+class DepthClean:
+    keep: list[int]
+    dropped: list[tuple[int, str]]
+    reversed_input: bool
+    reordered: bool
+    dups: int
+
+
+def _number(row: dict, key: str, cast=float):
+    raw = row.get(key)
+    if not raw:
+        return None
+    value = cast(raw.replace(",", "."))
+    if not math.isfinite(value):
+        raise ValueError(f"{key} must be finite")
+    if key in {"window", "flat_len"} and value <= 0:
+        raise ValueError(f"{key} must be positive")
+    return value
+
+
+def read_limits(path: str | Path) -> dict[str, CurveLimit]:
+    limits = {}
+    with open(path, encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, delimiter=";")
+        for raw in reader:
+            try:
+                if None in raw:
+                    raise ValueError("too many columns")
+                row = {key: (value or "").strip() for key, value in raw.items()}
+                mnemonic = row.get("mnemonic", "").upper()
+                alias = row.get("alias", "").upper() or None
+                kind = row.get("kind") or "numeric"
+                scale = row.get("scale") or "lin"
+                if not mnemonic:
+                    raise ValueError("mnemonic is required")
+                if kind not in {"numeric", "categorical", "angle", "skip"}:
+                    raise ValueError(f"unknown kind: {kind}")
+                if scale not in {"lin", "log"}:
+                    raise ValueError(f"unknown scale: {scale}")
+                keys = {mnemonic, alias or mnemonic}
+                if keys.intersection(limits):
+                    raise ValueError(f"duplicate mnemonic or alias: {mnemonic}")
+                limit = CurveLimit(
+                    mnemonic=mnemonic, unit=row.get("unit", ""), alias=alias,
+                    min_value=_number(row, "min"), max_value=_number(row, "max"),
+                    kind=kind, scale=scale, role=row.get("role") or None,
+                    pair=(row.get("pair") or "").upper() or None,
+                    eps=_number(row, "eps"), spike_k=_number(row, "spike_k"),
+                    window=_number(row, "window", int), flat_len=_number(row, "flat_len", int),
+                    step_k=_number(row, "step_k"), corr_min=_number(row, "corr_min"),
+                    washout=_number(row, "washout"),
+                )
+                limits.update(dict.fromkeys(keys, limit))
+            except ValueError as exc:
+                raise ValueError(f"limits.csv, строка {reader.line_num}: {exc}") from exc
     return limits
 
 
-def _to_float_or_none(v: str | None) -> float | None:
-    if v is None or v == "":
-        return None
-    try:
-        return float(v)
-    except ValueError:
-        return None
+def check_value(value: float | None, lim: CurveLimit) -> tuple[str, str] | None:
+    if value is None:
+        return "NULL", "NULL"
+    if not math.isfinite(value):
+        return "NAN", "Non-finite value"
+    if lim.kind == "categorical" and value != int(value):
+        return "NOT_INT", f"Expected an integer, got {value}"
+    if lim.min_value is not None and value < lim.min_value:
+        return "LT_MIN", f"{value} < {lim.min_value}"
+    if lim.max_value is not None and value > lim.max_value:
+        return "GT_MAX", f"{value} > {lim.max_value}"
+    return None
+
+
+def depth_factor(unit: str) -> float:
+    name = unit.strip().strip(".").lower()
+    if name in {"m", "meter", "meters", "metre", "metres", "\u043c"}:
+        return 1.0
+    if name in {"f", "ft", "feet", "foot"}:
+        return 0.3048
+    raise ValueError(f"Unknown depth unit: {unit!r}")
+
+
+def clean_depths(depths: Sequence[float | None], ndigits: int = 6) -> DepthClean:
+    seen = set()
+    keep = []
+    dropped = []
+    dups = 0
+    for index, depth in enumerate(depths):
+        if depth is None or not math.isfinite(depth):
+            dropped.append((index, "BAD_DEPTH"))
+            continue
+        key = round(depth, ndigits)
+        if key in seen:
+            dropped.append((index, "DUP_DEPTH"))
+            dups += 1
+            continue
+        seen.add(key)
+        keep.append(index)
+
+    ordered = sorted(keep, key=depths.__getitem__)
+    reversed_input = len(keep) > 1 and ordered == keep[::-1]
+    return DepthClean(ordered, dropped, reversed_input, ordered != keep and not reversed_input, dups)
 
 
 def validate_depth_sequence(depths: list[float]) -> list[str]:
@@ -62,20 +157,12 @@ def validate_depth_sequence(depths: list[float]) -> list[str]:
 
 
 def validate_point(curve: str, value: float | None, limits: dict[str, CurveLimit]) -> list[str]:
-    """Проверка одной точки. Возвращает список причин отклонения (пустой — точка валидна)."""
-    reasons: list[str] = []
     if value is None:
-        reasons.append("NULL")
-        return reasons
-    if math.isnan(value) or math.isinf(value):
-        reasons.append("не число")
-        return reasons
-    lim = limits.get(curve)
-    if lim is None:
-        reasons.append(f"кривая {curve} не описана в limits.csv")
-        return reasons
-    if lim.min_value is not None and value < lim.min_value:
-        reasons.append(f"ниже минимума ({value} < {lim.min_value})")
-    if lim.max_value is not None and value > lim.max_value:
-        reasons.append(f"выше максимума ({value} > {lim.max_value})")
-    return reasons
+        return ["NULL"]
+    if not math.isfinite(value):
+        return ["Non-finite value"]
+    limit = limits.get(curve.upper())
+    if limit is None:
+        return [f"Unknown curve: {curve}"]
+    error = check_value(value, limit)
+    return [error[1]] if error else []
