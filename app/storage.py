@@ -244,21 +244,43 @@ def rebuild_views(cur):
     cur.execute(view_sql(well["schema_name"] for well in list_wells(cur) if well["schema_name"]))
 
 
-def fetch_anomalies(cur, code=None, limit=None):
-    selects = [_anomaly_select(well["schema_name"])
-               for well in select_wells(cur, code) if well["schema_name"]]
-    if not selects:
+def _anomaly_union(cur, code):
+    return " UNION ALL ".join(
+        _anomaly_select(well["schema_name"])
+        for well in select_wells(cur, code) if well["schema_name"]
+    )
+
+
+def anomaly_options(cur, code=None):
+    body = _anomaly_union(cur, code)
+    if not body:
+        return [], []
+    cur.execute(f"SELECT DISTINCT curve, source_file FROM ({body}) AS anomalies")
+    rows = cur.fetchall()
+    return sorted({r["curve"] for r in rows}), sorted({r["source_file"] for r in rows})
+
+
+def fetch_anomalies(cur, code=None, limit=None, *, kind=None, curve=None,
+                    source_file=None, min_depth=None, max_depth=None):
+    body = _anomaly_union(cur, code)
+    if not body:
         return []
     top = "TOP (%s)" if limit is not None else ""
-    body = " UNION ALL ".join(selects)
-    sql = f"""
+    params = [limit] if limit is not None else []
+    clauses = []
+    for predicate, value in (
+        ("kind = %s", kind), ("curve = %s", curve), ("source_file = %s", source_file),
+        ("depth_to >= %s", min_depth), ("depth_from <= %s", max_depth),
+    ):
+        if value is not None:
+            clauses.append(predicate)
+            params.append(value)
+    where = "WHERE " + " AND ".join(clauses) if clauses else ""
+    cur.execute(f"""
         SELECT {top} * FROM ({body}) AS anomalies
-        ORDER BY well, depth_from, curve, kind, source_file
-    """
-    if limit is None:
-        cur.execute(sql)
-    else:
-        cur.execute(sql, (limit,))
+        {where}
+        ORDER BY well, depth_from, depth_to, curve, kind, source_file
+    """, tuple(params) or None)
     return cur.fetchall()
 
 

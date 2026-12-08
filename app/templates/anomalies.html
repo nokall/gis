@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{% if well %}Аномалии · {{ well }}{% else %}Все аномалии{% endif %}{% endblock %}
+{% block heading %}{{ self.title() }}{% endblock %}
+{% block content %}
+<nav><a href="{{ url_for('index') }}">К скважинам</a>{% if well %} · <a href="{{ url_for('anomaly_catalog') }}">Все аномалии</a>{% endif %}</nav>
+<form method="get" action="{{ url_for('anomaly_catalog') }}" class="card filters">
+    <label>Скважина
+        <select name="well">
+            <option value="">Все скважины</option>
+            {% for w in wells %}<option value="{{ w.code }}" {% if well == w.code %}selected{% endif %}>{{ w.code }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>Вид аномалии
+        <select name="kind">
+            <option value="">Все виды</option>
+            {% for key, label in kinds.items() %}<option value="{{ key }}" {% if filters.kind == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+    </label>
+    {% for key, label, options in [('curve', 'Кривая', curves), ('source_file', 'Файл замера', sources)] %}
+    <label>{{ label }}
+        <select name="{{ key }}">
+            <option value="">Все</option>
+            {% if filters.get(key) and filters[key] not in options %}<option selected>{{ filters[key] }}</option>{% endif %}
+            {% for item in options %}<option value="{{ item }}" {% if filters.get(key) == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+        </select>
+    </label>
+    {% endfor %}
+    <label>Глубина от, м <input type="number" step="any" name="min_depth" value="{{ filters.get('min_depth', '') }}"></label>
+    <label>Глубина до, м <input type="number" step="any" name="max_depth" value="{{ filters.get('max_depth', '') }}"></label>
+    <button type="submit">Применить фильтры</button>
+    <a href="{{ url_for('anomaly_catalog', well=well) }}">Сбросить фильтры</a>
+</form>
+{% if valid %}
+<p>Найдено записей: {{ anomalies|length }} · <a href="{{ url_for('download_anomalies', well=well, **filters) }}">Скачать CSV по выборке</a></p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr>
+                    <th>Скважина</th><th>Кривая</th><th>От, м</th><th>До, м</th>
+                    <th>Вид</th><th>Оценка</th><th>Замер</th><th>Пояснение</th>
+                </tr></thead>
+                <tbody>
+                    {% for a in anomalies %}
+                    <tr>
+                        <td>{{ a.well }}</td><td>{{ a.curve }}</td><td>{{ "%.3f"|format(a.depth_from) }}</td>
+                        <td>{{ "%.3f"|format(a.depth_to) }}</td><td>{{ kinds.get(a.kind, a.kind) }}</td>
+                        <td>{{ "%.2f"|format(a.score) if a.score is not none else "—" }}</td>
+                        <td>{{ a.source_file }}</td><td>{{ a.details or "—" }}</td>
+                    </tr>
+                    {% else %}<tr><td colspan="8">По выбранным условиям аномалий нет.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+{% endif %}
+{% endblock %}

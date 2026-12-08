@@ -1,0 +1,212 @@
+{
+  "seed": 17,
+  "well": "DEMO-ALIGN",
+  "depth_unit": "m",
+  "shift_m": -2.0,
+  "defects": [
+    {
+      "kind": "spike",
+      "curve": "GAMMA",
+      "depth": 1244.5,
+      "depth_m_corrected": 1246.5,
+      "value": 62.9371133884587
+    },
+    {
+      "kind": "spike",
+      "curve": "GAMMA",
+      "depth": 1254.0,
+      "depth_m_corrected": 1256.0,
+      "value": 64.31535700142344
+    },
+    {
+      "kind": "spike",
+      "curve": "GAMMA",
+      "depth": 1292.5,
+      "depth_m_corrected": 1294.5,
+      "value": 100.48661237598924
+    },
+    {
+      "kind": "flat",
+      "curve": "PERM",
+      "depth": 1310.0,
+      "depth_m_corrected": 1312.0,
+      "depth_to_m_corrected": 1321.5,
+      "n_points": 20
+    },
+    {
+      "kind": "out_of_range",
+      "curve": "GAMMA",
+      "depth": 1346.0,
+      "depth_m_corrected": 1348.0,
+      "value": 3162.270486424
+    },
+    {
+      "kind": "missing",
+      "curve": "LITH",
+      "depth": 1274.5,
+      "depth_m_corrected": 1276.5
+    },
+    {
+      "kind": "missing",
+      "curve": "GAMMA",
+      "depth": 1270.0,
+      "depth_m_corrected": 1272.0
+    },
+    {
+      "kind": "missing",
+      "curve": "PERM",
+      "depth": 1231.0,
+      "depth_m_corrected": 1233.0
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1311.5,
+      "depth_m_corrected": 1313.5
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1317.0,
+      "depth_m_corrected": 1319.0
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1368.0,
+      "depth_m_corrected": 1370.0
+    },
+    {
+      "kind": "missing",
+      "curve": "LITH",
+      "depth": 1208.0,
+      "depth_m_corrected": 1210.0
+    },
+    {
+      "kind": "missing",
+      "curve": "PERM",
+      "depth": 1231.5,
+      "depth_m_corrected": 1233.5
+    },
+    {
+      "kind": "missing",
+      "curve": "LITH",
+      "depth": 1315.0,
+      "depth_m_corrected": 1317.0
+    },
+    {
+      "kind": "missing",
+      "curve": "PERM",
+      "depth": 1291.0,
+      "depth_m_corrected": 1293.0
+    },
+    {
+      "kind": "missing",
+      "curve": "GAMMA",
+      "depth": 1223.5,
+      "depth_m_corrected": 1225.5
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1199.0,
+      "depth_m_corrected": 1201.0
+    },
+    {
+      "kind": "missing",
+      "curve": "POROSITY",
+      "depth": 1240.5,
+      "depth_m_corrected": 1242.5
+    },
+    {
+      "kind": "missing",
+      "curve": "POROSITY",
+      "depth": 1357.0,
+      "depth_m_corrected": 1359.0
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1200.0,
+      "depth_m_corrected": 1202.0
+    },
+    {
+      "kind": "missing",
+      "curve": "PERM",
+      "depth": 1374.5,
+      "depth_m_corrected": 1376.5
+    },
+    {
+      "kind": "missing",
+      "curve": "LITH",
+      "depth": 1249.0,
+      "depth_m_corrected": 1251.0
+    },
+    {
+      "kind": "missing",
+      "curve": "GAMMA",
+      "depth": 1314.0,
+      "depth_m_corrected": 1316.0
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1321.5,
+      "depth_m_corrected": 1323.5
+    },
+    {
+      "kind": "missing",
+      "curve": "GAMMA",
+      "depth": 1301.5,
+      "depth_m_corrected": 1303.5
+    },
+    {
+      "kind": "missing",
+      "curve": "LITH",
+      "depth": 1380.0,
+      "depth_m_corrected": 1382.0
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1367.0,
+      "depth_m_corrected": 1369.0
+    },
+    {
+      "kind": "missing",
+      "curve": "LITH",
+      "depth": 1336.0,
+      "depth_m_corrected": 1338.0
+    },
+    {
+      "kind": "missing",
+      "curve": "RESISTIVITY",
+      "depth": 1247.5,
+      "depth_m_corrected": 1249.5
+    },
+    {
+      "kind": "missing",
+      "curve": "PERM",
+      "depth": 1353.0,
+      "depth_m_corrected": 1355.0
+    },
+    {
+      "kind": "reorder",
+      "curve": null,
+      "depth": 1382.0,
+      "depth_m_corrected": 1384.0
+    },
+    {
+      "kind": "duplicate_depth",
+      "curve": null,
+      "depth": 1218.0,
+      "depth_m_corrected": 1220.0
+    },
+    {
+      "kind": "duplicate_depth",
+      "curve": null,
+      "depth": 1370.0,
+      "depth_m_corrected": 1372.0
+    }
+  ]
+}

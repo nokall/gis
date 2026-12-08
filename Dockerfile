@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY config ./config
 COPY db ./db
+COPY data/demo ./data/demo
 COPY exchange ./exchange
 COPY tests ./tests
 COPY pyproject.toml .

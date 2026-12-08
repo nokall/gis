@@ -55,8 +55,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.well'
     CREATE UNIQUE INDEX UX_well_schema ON dbo.well(schema_name) WHERE schema_name IS NOT NULL;
 GO
 
-IF NOT EXISTS (SELECT 1 FROM dbo.well)
-INSERT INTO dbo.well (code, name, unit, planned_depth) VALUES
-    (N'A10',       N'Скважина A10',       N'm',  2500.0),
-    (N'NURSERY-1', N'Скважина Nursery-1', N'ft', 9100.0);
+-- Remove unused placeholders from earlier versions when upgrading.
+DELETE w
+FROM dbo.well AS w
+WHERE w.schema_name IS NULL
+  AND NOT EXISTS (SELECT 1 FROM dbo.run AS r WHERE r.well_id = w.id)
+  AND ((w.code = N'A10' AND w.name = N'Скважина A10' AND w.unit = N'm' AND w.planned_depth = 2500)
+    OR (w.code = N'NURSERY-1' AND w.name = N'Скважина Nursery-1' AND w.unit = N'ft' AND w.planned_depth = 9100));
 GO

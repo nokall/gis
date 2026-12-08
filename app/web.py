@@ -1,5 +1,6 @@
 """Flask interface to the LAS pipeline."""
 
+import math
 from io import BytesIO
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from app.ingest import ingest_las
 app = Flask(__name__)
 app.secret_key = config.FLASK_SECRET_KEY
 RAW = Path("data/raw")
+DEMO = Path("data/demo")
 ALL = "__all__"
 
 
@@ -22,26 +24,74 @@ def _selection(params):
     return code.strip().upper() if code and code != ALL else None
 
 
+def _las_files():
+    files = {path.name: path for path in RAW.glob("*.las") if path.is_file()}
+    files.update({f"demo/{path.name}": path for path in DEMO.glob("*.las") if path.is_file()})
+    return files
+
+
+def _filters(params):
+    filters = {}
+    for key in ("kind", "curve", "source_file"):
+        value = params.get(key)
+        if value:
+            filters[key] = value
+    if "kind" in filters and filters["kind"] not in KIND_RU:
+        raise ValueError("Неизвестный вид аномалии.")
+    for key in ("min_depth", "max_depth"):
+        raw = params.get(key, "").strip()
+        if raw:
+            try:
+                value = float(raw.replace(",", "."))
+                if not math.isfinite(value):
+                    raise ValueError
+            except ValueError:
+                raise ValueError("Укажите конечное число для границы глубины.") from None
+            filters[key] = value
+    if filters.get("min_depth", -math.inf) > filters.get("max_depth", math.inf):
+        raise ValueError("Начальная глубина должна быть меньше или равна конечной.")
+    return filters
+
+
 @app.get("/")
 def index():
-    files = sorted(path.name for path in RAW.glob("*.las") if path.is_file())
-    well = _selection(request.args)
+    if _selection(request.args):
+        return redirect(url_for("anomaly_catalog", **request.args.to_dict()))
     wells = []
-    anomalies = []
     try:
         with db.connection(retries=1) as conn:
-            cur = conn.cursor(as_dict=True)
-            wells = storage.summary(cur)
-            if well is not None and well not in {row["code"] for row in wells}:
-                flash(f"Скважина {well} не найдена.", "error")
-                well = None
-            anomalies = storage.fetch_anomalies(cur, well, limit=200)
+            wells = storage.summary(conn.cursor(as_dict=True))
     except Exception:
         app.logger.exception("Could not read well data")
         flash("Не удалось получить данные из SQL Server.", "error")
+    return render_template("index.html", files=sorted(_las_files()), wells=wells)
+
+
+@app.get("/anomalies")
+def anomaly_catalog():
+    well = _selection(request.args)
+    wells, curves, sources, anomalies = [], [], [], []
+    filters = {key: request.args[key] for key in ("kind", "curve", "source_file", "min_depth", "max_depth")
+               if request.args.get(key)}
+    status = 200
+    try:
+        with db.connection(retries=1) as conn:
+            cur = conn.cursor(as_dict=True)
+            wells = storage.list_wells(cur)
+            curves, sources = storage.anomaly_options(cur, well)
+            filters = _filters(request.args)
+            anomalies = storage.fetch_anomalies(cur, well, **filters)
+    except ValueError as exc:
+        flash(str(exc), "error")
+        status = 400
+    except Exception:
+        app.logger.exception("Could not read anomalies")
+        flash("Не удалось получить аномалии из SQL Server.", "error")
+        status = 503
     return render_template(
-        "index.html", files=files, wells=wells, well=well, anomalies=anomalies, kinds=KIND_RU,
-    )
+        "anomalies.html", wells=wells, well=well, anomalies=anomalies, kinds=KIND_RU,
+        filters=filters, curves=curves, sources=sources, valid=status == 200,
+    ), status
 
 
 @app.post("/process")
@@ -52,7 +102,7 @@ def process():
     try:
         if action in {"ingest", "run"}:
             name = request.form.get("filename")
-            available = {path.name: path for path in RAW.glob("*.las") if path.is_file()}
+            available = _las_files()
             if name not in available:
                 raise ValueError("Выберите LAS-файл из списка")
             stats = ingest_las(available[name])
@@ -83,7 +133,9 @@ def process():
     except Exception:
         app.logger.exception("Pipeline action failed")
         flash("Не удалось выполнить операцию. Проверьте подключение к SQL Server.", "error")
-    return redirect(url_for("index", well=well))
+    if action in {"run", "detect"}:
+        return redirect(url_for("anomaly_catalog", well=well))
+    return redirect(url_for("index"))
 
 
 @app.get("/download/anomalies")
@@ -91,7 +143,7 @@ def download_anomalies():
     well = _selection(request.args)
     try:
         with db.connection(retries=1) as conn:
-            rows = storage.fetch_anomalies(conn.cursor(as_dict=True), well)
+            rows = storage.fetch_anomalies(conn.cursor(as_dict=True), well, **_filters(request.args))
         return send_file(
             BytesIO(anomaly_csv(rows)), mimetype="text/csv", as_attachment=True,
             download_name=f"anomalies{export_suffix(well)}.csv",
@@ -101,7 +153,7 @@ def download_anomalies():
     except Exception:
         app.logger.exception("Could not export anomalies")
         flash("Не удалось получить данные из SQL Server.", "error")
-    return redirect(url_for("index", well=well))
+    return redirect(url_for("anomaly_catalog", **request.args.to_dict()))
 
 
 if __name__ == "__main__":
