@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -13,6 +13,11 @@ class LasData:
     curves: list[dict[str, str]]
     rows: list[list[float | None]]
     null_value: float
+    well_units: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def depth_unit(self) -> str:
+        return (self.curves[0]["unit"] if self.curves else "") or self.well_units.get("STRT", "")
 
 
 class LasError(ValueError):
@@ -31,55 +36,42 @@ _SECTION_NAMES = {
 }
 
 
-def _parse_header_line(line: str) -> tuple[str, str, str] | None:
-    """Строка ~W / ~V: MNEM.UNIT  VALUE  :COMMENT."""
-    raw = line.rstrip()
-    if not raw.strip() or raw.lstrip().startswith("#"):
+_HEADER_RE = re.compile(r"^\s*(?P<mnem>[^.:\s][^.:]*?)\s*\.(?P<unit>\S*)\s*(?P<rest>.*)$")
+_DESCRIPTION_RE = re.compile(r"(?<!\d):|:(?!\d)")
+
+
+def _parse_line(line: str) -> tuple[str, str, str, str] | None:
+    if line.lstrip().startswith("#"):
         return None
-    before, _, _ = raw.partition(":")
-    parts = before.split(maxsplit=2)
-    
-    if not parts:
+    parts = _DESCRIPTION_RE.split(line, maxsplit=1)
+    match = _HEADER_RE.fullmatch(parts[0])
+    if not match:
         return None
-        
-    mnem = parts[0].upper().rstrip(".")
-    
-    if len(parts) == 1:
-        return mnem, "", ""
-    elif len(parts) == 2:
-        # Обработка случая, когда единица измерения отсутствует: "VERS. 2.0"
-        if parts[1].startswith("."):
-            return mnem, parts[1].lstrip("."), ""
-        else:
-            return mnem, "", parts[1].strip()
-    else:
-        unit = parts[1].lstrip(".")
-        value = parts[2].strip()
-        return mnem, unit, value
+    description = parts[1].strip() if len(parts) == 2 else ""
+    return (
+        match["mnem"].strip().upper(),
+        match["unit"].rstrip("."),
+        match["rest"].strip(),
+        description,
+    )
 
 
 def _parse_curve_line(line: str) -> dict[str, str] | None:
-    """Строка ~C: MNEM.UNIT  :CODE  DESCRIPTION."""
-    raw = line.rstrip()
-    if not raw.strip() or raw.lstrip().startswith("#"):
+    parsed = _parse_line(line)
+    if parsed is None:
         return None
-    before, _, after = raw.partition(":")
-    left = before.split()
-    if not left:
-        return None
-    mnem = left[0].upper()
-    unit = left[1].strip(".") if len(left) > 1 else ""
-    after_parts = after.split(None, 1)
-    desc = after_parts[1].strip() if len(after_parts) > 1 else ""
-    return {"mnemonic": mnem, "unit": unit, "description": desc}
+    mnemonic, unit, _, description = parsed
+    description = re.sub(r"^\d+(?:\s+|$)", "", description)
+    return {"mnemonic": mnemonic, "unit": unit, "description": description}
 
 
 def read_las(path: str | Path) -> LasData:
-    text = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    text = Path(path).read_text(encoding="utf-8-sig", errors="replace").splitlines()
 
     version = ""
     wrap = ""
     well: dict[str, str] = {}
+    well_units: dict[str, str] = {}
     curves: list[dict[str, str]] = []
     rows: list[list[float | None]] = []
     null_value = -999.25
@@ -92,19 +84,20 @@ def read_las(path: str | Path) -> LasData:
             continue
 
         if section == "version":
-            parsed = _parse_header_line(line)
+            parsed = _parse_line(line)
             if parsed:
-                mnem, _unit, value = parsed
+                mnem, unit, value, _ = parsed
                 if mnem == "VERS":
                     version = value
                 elif mnem == "WRAP":
-                    wrap = value
+                    wrap = value.upper()
 
         elif section == "well":
-            parsed = _parse_header_line(line)
+            parsed = _parse_line(line)
             if parsed:
-                mnem, _unit, value = parsed
+                mnem, unit, value, _ = parsed
                 well[mnem] = value
+                well_units[mnem] = unit
                 if mnem == "NULL":
                     try:
                         null_value = float(value)
@@ -118,7 +111,7 @@ def read_las(path: str | Path) -> LasData:
 
         elif section == "ascii":
             stripped = line.strip()
-            if not stripped:
+            if not stripped or stripped.startswith("#"):
                 continue
             row: list[float | None] = []
             for tok in stripped.split():
@@ -132,6 +125,10 @@ def read_las(path: str | Path) -> LasData:
 
     if not version:
         raise LasError("секция ~V не найдена или VERS не указан")
+    if not version.startswith("2"):
+        raise LasError(f"Unsupported LAS version: {version}")
+    if wrap == "YES":
+        raise LasError("WRAP YES is unsupported")
     if not curves:
         raise LasError("секция ~C не найдена или не содержит кривых")
     if not rows:
@@ -144,4 +141,5 @@ def read_las(path: str | Path) -> LasData:
         curves=curves,
         rows=rows,
         null_value=null_value,
+        well_units=well_units,
     )
