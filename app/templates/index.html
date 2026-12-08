@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ГИС Конвейер</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f4f4f9; color: #333; }
+        .container { max-width: 1160px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1, h2 { color: #2c3e50; }
+        .card { background: #e8f4f8; padding: 15px; border-radius: 5px; margin-bottom: 20px; border-left: 5px solid #2980b9; }
+        button { background: #2980b9; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; margin-top: 10px; }
+        button:hover { background: #1c5980; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #ddd; }
+        .table-wrap { overflow-x: auto; }
+        .actions { margin-top: 12px; }
+        .flash { padding: 10px; margin-bottom: 15px; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Конвейер обработки данных ГИС</h1>
+        
+        <!-- Блок уведомлений -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <h2>Обработка LAS</h2>
+            <form method="post" action="{{ url_for('process') }}">
+                <label for="filename">LAS-файл</label>
+                <select name="filename" id="filename">
+                    <option value="">Выберите файл</option>
+                    {% for file in files %}<option value="{{ file }}">{{ file }}</option>{% endfor %}
+                </select>
+                <label for="well">Скважина</label>
+                <select name="well" id="well">
+                    <option value="__all__">Все скважины</option>
+                    {% for row in wells %}
+                    <option value="{{ row.code }}"{% if well == row.code %} selected{% endif %}>{{ row.code }}</option>
+                    {% endfor %}
+                </select>
+                <label><input type="checkbox" name="force" value="1"> Пересчитать у уже проверенных</label>
+                <div class="actions">
+                    <button name="action" value="ingest">Загрузить (очистка + сопоставление)</button>
+                    <button name="action" value="detect">Найти аномалии</button>
+                    <button name="action" value="run">1 + 2 для выбранного файла</button>
+                    <button name="action" value="export">Экспорт в 1С</button>
+                    <button formmethod="get" formaction="{{ url_for('index') }}">Показать аномалии</button>
+                </div>
+            </form>
+        </div>
+
+        <h2>Скважины</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr>
+                    <th>Скважина</th><th>Схема</th><th>Замеры</th><th>Принято</th><th>Отклонено</th>
+                    <th>Пропуски</th><th>Аномалии</th><th>Качество</th><th>Сдвиг, м</th>
+                </tr></thead>
+                <tbody>
+                    {% for row in wells %}
+                    <tr>
+                        <td><a href="{{ url_for('index', well=row.code) }}">{{ row.code }}</a></td>
+                        <td>{{ row.schema or "—" }}</td><td>{{ row.runs }}</td><td>{{ row.accepted }}</td>
+                        <td>{{ row.rejected }}</td><td>{{ row.missing }}</td><td>{{ row.anomalies }}</td>
+                        <td>{{ "%.1f%%"|format(100 * row.quality_ratio) if row.quality_ratio is not none else "—" }}</td>
+                        <td>{{ "%+.3f"|format(row.last_shift_m) if row.last_shift_m is not none else "—" }}</td>
+                    </tr>
+                    {% else %}<tr><td colspan="9">Скважин пока нет.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <h2>Аномалии{% if well %} · {{ well }}{% endif %}</h2>
+        <p><a href="{{ url_for('download_anomalies', well=well) }}">Скачать CSV</a></p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr>
+                    <th>Скважина</th><th>Кривая</th><th>От, м</th><th>До, м</th>
+                    <th>Вид</th><th>Оценка</th><th>Замер</th><th>Пояснение</th>
+                </tr></thead>
+                <tbody>
+                    {% for a in anomalies %}
+                    <tr>
+                        <td>{{ a.well }}</td><td>{{ a.curve }}</td><td>{{ "%.3f"|format(a.depth_from) }}</td>
+                        <td>{{ "%.3f"|format(a.depth_to) }}</td><td>{{ kinds.get(a.kind, a.kind) }}</td>
+                        <td>{{ "%.2f"|format(a.score) if a.score is not none else "—" }}</td>
+                        <td>{{ a.source_file }}</td><td>{{ a.details or "—" }}</td>
+                    </tr>
+                    {% else %}<tr><td colspan="8">Аномалий нет.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

@@ -135,27 +135,6 @@ def clean_depths(depths: Sequence[float | None], ndigits: int = 6) -> DepthClean
     return DepthClean(ordered, dropped, reversed_input, ordered != keep and not reversed_input, dups)
 
 
-def validate_depth_sequence(depths: list[float]) -> list[str]:
-    """Проверка монотонности и дублей глубин. Возвращает список ошибок."""
-    errors: list[str] = []
-    seen: set[float] = set()
-    for i, d in enumerate(depths):
-        if math.isnan(d) or math.isinf(d):
-            errors.append(f"глубина {i}: не число")
-            continue
-        if d in seen:
-            errors.append(f"дубль глубины: {d}")
-        seen.add(d)
-    if len(depths) >= 2:
-        if all(depths[i] < depths[i + 1] for i in range(len(depths) - 1)):
-            pass
-        elif all(depths[i] > depths[i + 1] for i in range(len(depths) - 1)):
-            pass
-        else:
-            errors.append("немонотонная последовательность глубин")
-    return errors
-
-
 def validate_point(curve: str, value: float | None, limits: dict[str, CurveLimit]) -> list[str]:
     if value is None:
         return ["NULL"]

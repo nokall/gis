@@ -145,9 +145,13 @@ def create_run(cur, well_id, run, ref_run_id):
 
 
 def _insert_chunks(cur, statement, rows):
+    prefix, _, template = statement.partition("VALUES")
+    template = template.strip()
     iterator = iter(rows)
     while chunk := list(islice(iterator, 500)):
-        cur.executemany(statement, chunk)
+        placeholders = ", ".join([template] * len(chunk))
+        params = tuple(value for row in chunk for value in row)
+        cur.execute(f"{prefix}VALUES {placeholders}", params)
 
 
 def save_run_data(cur, schema, run_id, run):

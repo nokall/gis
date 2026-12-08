@@ -1,54 +1,42 @@
-from __future__ import annotations
+"""Console and CSV well summaries."""
 
 import csv
 from pathlib import Path
-from app.db import get_connection
 
-def build_report() -> list[dict]:
-    """Возвращает сводку по скважинам."""
-    sql = """
-        WITH s_agg AS (
-            SELECT run_id, COUNT(*) AS cnt FROM dbo.sample GROUP BY run_id
-        ),
-        rej_agg AS (
-            SELECT run_id, COUNT(*) AS cnt FROM dbo.rejected GROUP BY run_id
-        )
-        SELECT
-            w.code,
-            COALESCE(SUM(s_agg.cnt), 0) AS sample_count,
-            COALESCE(SUM(rej_agg.cnt), 0) AS rejected_count
-        FROM dbo.well w
-        LEFT JOIN dbo.run r      ON r.well_id = w.id
-        LEFT JOIN s_agg          ON s_agg.run_id = r.id
-        LEFT JOIN rej_agg        ON rej_agg.run_id = r.id
-        GROUP BY w.code
-        ORDER BY w.code;
-    """
-    result = []
-    with get_connection() as conn:
-        cur = conn.cursor(as_dict=True)  # pymssql возвращает строки как словари
-        cur.execute(sql)
-        result = cur.fetchall()
-    return result
+from app import db, storage
 
-def print_report(rows: list[dict]) -> None:
-    """Выводит сводку в консоль."""
+SUMMARY_FIELDS = ("code", "accepted", "rejected", "missing", "anomalies", "quality_ratio", "runs", "last_shift_m")
+
+
+def build_report(well=None):
+    with db.connection() as conn:
+        return storage.summary(conn.cursor(as_dict=True), well)
+
+
+def print_report(rows):
     if not rows:
         print("База пуста. Сначала выполните ingest.")
         return
+    print(
+        f"{'Скважина':<16} {'Замеры':>7} {'Принято':>9} {'Отклонено':>10} "
+        f"{'Пропуски':>8} {'Аномалии':>9} {'Качество':>8} {'Сдвиг, м':>9}"
+    )
+    for row in rows:
+        ratio = row["quality_ratio"]
+        shift = row["last_shift_m"]
+        quality = f"{ratio:.1%}" if ratio is not None else "—"
+        offset = f"{shift:+.3f}" if shift is not None else "—"
+        print(
+            f"{row['code']:<16} {row['runs']:>7} {row['accepted']:>9} {row['rejected']:>10} "
+            f"{row['missing']:>8} {row['anomalies']:>9} {quality:>8} {offset:>9}"
+        )
 
-    print(f"{'Код скважины':<15} | {'Принято':<10} | {'Отклонено':<10}")
-    print("-" * 41)
-    for r in rows:
-        print(f"{r['code']:<15} | {r['sample_count']:<10} | {r['rejected_count']:<10}")
 
-def export_csv(rows: list[dict], out_path: str = "exchange/out/well_summary.csv") -> None:
-    """Сохраняет отчёт в CSV для 1С."""
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8-sig", newline="") as f:
-        if not rows:
-            return
-        writer = csv.DictWriter(f, fieldnames=["code", "sample_count", "rejected_count"], delimiter=";")
+def export_csv(rows, path="exchange/out/well_summary.csv"):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=SUMMARY_FIELDS, delimiter=";", extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
-    print(f"Отчёт сохранён в {out_path}")
+    return path

@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 
 from app import db
+from app.detect import rebuild_grid
 from app.storage import check_schema, make_schema_name, schema_sql, view_sql
 
 
@@ -44,3 +45,15 @@ def test_transaction_commits_or_rolls_back(monkeypatch):
     conn.rollback.assert_called_once()
     conn.close.assert_called_once()
     conn.commit.assert_not_called()
+
+
+@pytest.mark.edge
+def test_rebuild_grid_restores_leading_trailing_and_interior_gaps():
+    rows = [
+        {"curve": "GR", "depth_m": 1.0, "value": 2.0},
+        {"curve": "RES", "depth_m": 1.5, "value": 3.0},
+        {"curve": "GR", "depth_m": 2.0, "value": 4.0},
+    ]
+    grid, curves = rebuild_grid(rows, 0.5, 0.5, 5)
+    assert grid == [0.5, 1, 1.5, 2, 2.5]
+    assert curves == {"GR": [None, 2, None, 4, None], "RES": [None, None, 3, None, None]}

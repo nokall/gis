@@ -1,89 +1,161 @@
-import sys
-import re
-from pathlib import Path
-from app.anomalies import detect_and_save_anomalies
-from app.exchange import export_to_1c
-# Импорты вынесены внутрь функций, чтобы не грузить базу, если запущен просто --help
+"""Command-line entry point for the GIS pipeline."""
 
-def cmd_init() -> int:
-    from app.db import get_connection
+import argparse
+import re
+import sys
+from pathlib import Path
+
+RAW = Path("data/raw")
+
+
+def cmd_init():
+    from app import db, storage
+
     script = Path("db/init.sql").read_text(encoding="utf-8")
-    parts = [p.strip() for p in re.split(r"^\s*GO\s*$", script, flags=re.MULTILINE | re.IGNORECASE) if p.strip()]
-    with get_connection(database="master") as conn:
+    parts = re.split(r"^\s*GO\s*$", script, flags=re.MULTILINE | re.IGNORECASE)
+    with db.connection(database="master") as conn:
         cur = conn.cursor()
         for part in parts:
-            cur.execute(part)
-    print("init: схема применена")
+            if part.strip():
+                cur.execute(part.strip())
+    with db.transaction() as conn:
+        cur = conn.cursor(as_dict=True)
+        storage.lock_registry(cur)
+        storage.rebuild_views(cur)
+    print("Схема базы применена.")
     return 0
 
-def cmd_ingest(las_path: str | None = None) -> int:
+
+def cmd_reset(confirmed):
+    if not confirmed:
+        print("Для удаления данных укажите reset --yes", file=sys.stderr)
+        return 1
+    from app import db, storage
+
+    with db.connection(database="master") as conn:
+        cur = conn.cursor()
+        from app.config import DB_NAME
+        cur.execute("SELECT DB_ID(%s)", (DB_NAME,))
+        if cur.fetchone()[0] is None:
+            print("База ещё не создана.")
+            return 0
+    with db.transaction() as conn:
+        cur = conn.cursor(as_dict=True)
+        storage.lock_registry(cur)
+        count = storage.reset_database(cur)
+    print(f"Удалено схем скважин: {count}. Выполните init.")
+    return 0
+
+
+def _raw_files():
+    return sorted(path for path in RAW.glob("*.las") if "_sim" not in path.stem.lower())
+
+
+def cmd_simulate(args):
+    from app.simulate import make_second_run, make_synthetic_well
+
+    sources = [args.src] if args.src else _raw_files()
+    if not sources:
+        sources = [make_synthetic_well(RAW / "SIM-1.las")]
+        print(f"Создан исходный замер {sources[0]}")
+    for source in sources:
+        output = RAW / f"{source.stem}_sim.las"
+        truth = make_second_run(source, output, args.shift, args.noise, args.seed, not args.no_defects)
+        print(f"{output}, сдвиг {truth['shift_m']:+g} м, внедрено сбоев: {len(truth['defects'])}")
+        if not truth["defects"] and not args.no_defects:
+            print("Сбои не внедрены. Требуется не менее 150 строк и числовая кривая.")
+    return 0
+
+
+def cmd_ingest(path, run_detection=False):
     from app.ingest import ingest_las
-    if not las_path:
-        # Если путь не передан, берем первый попавшийся файл из data/raw
-        files = list(Path("data/raw").glob("*.las"))
+
+    if path is None:
+        files = _raw_files()
         if not files:
-            print("Ошибка: нет LAS-файлов в data/raw")
-            return 1
-        las_path = str(files[0])
-    
-    print(f"ingest: обработка {las_path} ...")
-    stats = ingest_las(las_path)
-    if stats.get("skipped"):
-        print("ingest: файл уже был загружен ранее (пропущен)")
+            raise ValueError(f"В {RAW} нет исходных LAS-файлов")
+        path = files[0]
+    stats = ingest_las(path)
+    if stats["skipped"]:
+        print(f"{stats['well']}: файл {stats['file']} уже загружен, пропущен")
     else:
-        print(f"ingest: принято {stats['accepted']}, отклонено {stats['rejected']}")
+        print(
+            f"{stats['well']}: принято {stats['accepted']}, отклонено {stats['rejected']}, "
+            f"пропусков {stats['missing']}, сдвиг {stats['shift_m']:+.3f} м"
+        )
+        for warning in stats["warnings"]:
+            print(f"Предупреждение: {warning}")
+    return cmd_detect(stats["well"], False) if run_detection else 0
+
+
+def cmd_detect(well, force):
+    from app.detect import detect_and_save_anomalies
+
+    counts = detect_and_save_anomalies(well, force)
+    if not counts:
+        print("Нет замеров для анализа.")
+    for code, count in counts.items():
+        print(f"{code}: найдено аномалий {count}")
     return 0
 
-def cmd_report() -> int:
-    from app.report import build_report, print_report, export_csv
-    rows = build_report()
+
+def cmd_report(well):
+    from app.exchange import export_suffix
+    from app.report import build_report, export_csv, print_report
+
+    rows = build_report(well)
     print_report(rows)
-    export_csv(rows)
+    print(export_csv(rows, f"exchange/out/well_summary{export_suffix(well)}.csv"))
     return 0
 
-def cmd_simulate() -> int:
-    print("simulate: заглушка")
+
+def cmd_export(well):
+    from app.exchange import export_to_1c
+
+    for path in export_to_1c(well):
+        print(path)
     return 0
 
-def main(argv) -> int:
-    if len(argv) < 2:
-        print("Использование: python -m app.main <init|ingest|report|simulate>")
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Конвейер обработки данных ГИС")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("init")
+    commands.add_parser("reset").add_argument("--yes", action="store_true")
+    simulation = commands.add_parser("simulate")
+    simulation.add_argument("--src", type=Path)
+    simulation.add_argument("--shift", type=float, default=1.5)
+    simulation.add_argument("--noise", type=float, default=0.02)
+    simulation.add_argument("--seed", type=int, default=42)
+    simulation.add_argument("--no-defects", action="store_true")
+    for name in ("run", "ingest"):
+        commands.add_parser(name).add_argument("file", type=Path, nargs="?")
+    detection = commands.add_parser("detect")
+    detection.add_argument("--well")
+    detection.add_argument("--force", action="store_true")
+    for name in ("report", "export1c"):
+        commands.add_parser(name).add_argument("--well")
+
+    args = parser.parse_args(argv)
+    actions = {
+        "init": lambda: cmd_init(),
+        "reset": lambda: cmd_reset(args.yes),
+        "simulate": lambda: cmd_simulate(args),
+        "run": lambda: cmd_ingest(args.file, True),
+        "ingest": lambda: cmd_ingest(args.file),
+        "detect": lambda: cmd_detect(args.well, args.force),
+        "report": lambda: cmd_report(args.well),
+        "export1c": lambda: cmd_export(args.well),
+    }
+    try:
+        return actions[args.command]()
+    except (ValueError, FileNotFoundError) as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
         return 1
-    
-    cmd = argv[1]
-    if cmd == "init":
-        return cmd_init()
-    elif cmd == "ingest":
-        path = argv[2] if len(argv) > 2 else None
-        return cmd_ingest(path)
-    elif cmd == "report":
-        return cmd_report()
-    elif cmd == "simulate":
-        return cmd_simulate()
-    elif cmd == "detect":
-        return cmd_detect()
-    elif cmd == "export1c":
-        return cmd_export1c()
-    else:
-        print(f"Неизвестная команда: {cmd}")
-        return 1
-    
-
-def cmd_detect() -> int:
-    print("detect: поиск аномалий...")
-    count = detect_and_save_anomalies()
-    print(f"detect: найдено и сохранено {count} аномалий")
-    return 0
-
-def cmd_export1c() -> int:
-    print("export1c: выгрузка отчетов...")
-    export_to_1c()
-    return 0
-
-
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
-
-
+    sys.exit(main())

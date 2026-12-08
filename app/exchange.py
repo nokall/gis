@@ -1,53 +1,49 @@
-import csv
-from pathlib import Path
-from app.db import get_connection
+"""CSV exchange with 1C."""
 
-def export_to_1c(out_dir: str = "exchange/out") -> None:
-    Path(out_dir).mkdir(parents=True, exist_ok=True)
-    
-    with get_connection() as conn:
+import csv
+import re
+from io import StringIO
+from pathlib import Path
+
+from app import db, storage
+from app.anomalies import KIND_RU
+from app.report import export_csv
+
+ANOMALY_FIELDS = (
+    "well", "curve", "depth_from", "depth_to", "kind", "detected_at",
+    "kind_code", "score", "n_points", "details", "source_file",
+)
+
+
+def safe_name(code):
+    return re.sub(r"[^A-Za-z0-9_-]", "_", code)
+
+
+def export_suffix(well):
+    return f"_{safe_name(well.strip().upper())}" if well is not None else ""
+
+
+def anomaly_csv(rows):
+    stream = StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=ANOMALY_FIELDS, delimiter=";", extrasaction="ignore")
+    writer.writeheader()
+    for row in rows:
+        code = row["kind"]
+        date = row["detected_at"]
+        writer.writerow(dict(
+            row, kind=KIND_RU.get(code, code), kind_code=code, detected_at=str(date)[:10] if date else "",
+        ))
+    return stream.getvalue().encode("utf-8-sig")
+
+
+def export_to_1c(well=None, out_dir="exchange/out"):
+    with db.connection() as conn:
         cur = conn.cursor(as_dict=True)
-        
-        # 1. Выгрузка сводки по скважинам (well_summary.csv)
-        cur.execute("""
-            WITH s_agg AS (SELECT run_id, COUNT(*) AS cnt FROM dbo.sample GROUP BY run_id),
-                 rej_agg AS (SELECT run_id, COUNT(*) AS cnt FROM dbo.rejected GROUP BY run_id)
-            SELECT w.code, 
-                   COALESCE(SUM(s_agg.cnt), 0) AS accepted, 
-                   COALESCE(SUM(rej_agg.cnt), 0) AS rejected
-            FROM dbo.well w
-            LEFT JOIN dbo.run r ON r.well_id = w.id
-            LEFT JOIN s_agg ON s_agg.run_id = r.id
-            LEFT JOIN rej_agg ON rej_agg.run_id = r.id
-            GROUP BY w.code
-        """)
-        summary = cur.fetchall()
-        
-        summary_path = Path(out_dir) / "well_summary.csv"
-        with open(summary_path, "w", encoding="utf-8-sig", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=["code", "accepted", "rejected"], delimiter=";")
-            writer.writeheader()
-            writer.writerows(summary)
-            
-        # 2. Выгрузка аномалий (anomalies.csv)
-        cur.execute("""
-            SELECT w.code AS well, a.curve, a.depth_from, a.depth_to, a.kind, 
-                   CONVERT(varchar, a.detected_at, 23) AS detected_at
-            FROM dbo.anomaly a
-            JOIN dbo.run r ON r.id = a.run_id
-            JOIN dbo.well w ON w.id = r.well_id
-            ORDER BY w.code, a.depth_from
-        """)
-        anomalies = cur.fetchall()
-        
-        anomalies_path = Path(out_dir) / "anomalies.csv"
-        with open(anomalies_path, "w", encoding="utf-8-sig", newline="") as f:
-            if anomalies:
-                writer = csv.DictWriter(f, fieldnames=["well", "curve", "depth_from", "depth_to", "kind", "detected_at"], delimiter=";")
-                writer.writeheader()
-                writer.writerows(anomalies)
-            else:
-                # Если пусто, все равно создаем файл с заголовками
-                f.write("well;curve;depth_from;depth_to;kind;detected_at\n")
-                
-    print(f"Выгрузка для 1С завершена в папку {out_dir}")
+        rows = storage.summary(cur, well)
+        anomalies = storage.fetch_anomalies(cur, well)
+    out_dir = Path(out_dir)
+    suffix = export_suffix(well)
+    summary = export_csv(rows, out_dir / f"well_summary{suffix}.csv")
+    anomalies_path = out_dir / f"anomalies{suffix}.csv"
+    anomalies_path.write_bytes(anomaly_csv(anomalies))
+    return summary, anomalies_path
