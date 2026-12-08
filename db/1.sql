@@ -1,13 +1,4 @@
-SELECT
-    w.code,
-    r.source_file,
-    COUNT(s.id)   AS sample_count,
-    COUNT(rej.id) AS rejected_count,
-    COUNT(a.id)   AS anomaly_count
-FROM dbo.well w
-LEFT JOIN dbo.run r        ON r.well_id = w.id
-LEFT JOIN dbo.sample s     ON s.run_id = r.id
-LEFT JOIN dbo.rejected rej ON rej.run_id = r.id
-LEFT JOIN dbo.anomaly a    ON a.run_id = r.id
-GROUP BY w.code, r.source_file
-ORDER BY w.code, r.source_file;
+SELECT w.code, r.source_file, r.uploaded_at, r.step_m, r.units,
+       r.shift_m, r.shift_corr, r.ref_curve, r.n_rows, r.n_missing, r.n_dup_depth, r.analyzed_at
+FROM dbo.run AS r JOIN dbo.well AS w ON w.id = r.well_id
+ORDER BY w.code, r.uploaded_at, r.id;

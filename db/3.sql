@@ -1,12 +1,4 @@
-SELECT
-    w.code,
-    COUNT(s.id)   AS accepted,
-    COUNT(rej.id) AS rejected,
-    CAST(COUNT(s.id) AS FLOAT)
-        / NULLIF(COUNT(s.id) + COUNT(rej.id), 0) AS quality_ratio
-FROM dbo.well w
-LEFT JOIN dbo.run r        ON r.well_id = w.id
-LEFT JOIN dbo.sample s     ON s.run_id = r.id
-LEFT JOIN dbo.rejected rej ON rej.run_id = r.id
-GROUP BY w.code
-ORDER BY w.code;
+-- Replace w_A10 with the registered schema of the required well.
+SELECT a.curve, a.kind, a.depth_from, a.depth_to, a.score, a.detail, r.source_file
+FROM [w_A10].anomaly AS a JOIN dbo.run AS r ON r.id = a.run_id
+ORDER BY a.depth_from, a.curve;

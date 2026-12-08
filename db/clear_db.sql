@@ -1,4 +1,1 @@
-DELETE FROM dbo.sample;
-DELETE FROM dbo.rejected;
-DELETE FROM dbo.anomaly;
-DELETE FROM dbo.run;
+-- Reset the project database with: python -m app.main reset --yes\n

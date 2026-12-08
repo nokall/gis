@@ -1,3 +1,4 @@
-SELECT COUNT(*) FROM dbo.run;       -- 0
-SELECT COUNT(*) FROM dbo.sample;    -- 0
-SELECT COUNT(*) FROM dbo.rejected;  -- 0
+SELECT COUNT(*) AS wells FROM dbo.well;
+SELECT COUNT(*) AS runs FROM dbo.run;
+SELECT COUNT(*) AS anomalies FROM dbo.v_anomaly_all;
+SELECT code, schema_name FROM dbo.well ORDER BY code;

@@ -4,13 +4,18 @@ GO
 USE gis_pipeline;
 GO
 
+IF OBJECT_ID(N'dbo.sample', N'U') IS NOT NULL
+    THROW 50001, N'Old schema found. Run python -m app.main reset --yes, then init again.', 1;
+GO
+
 IF OBJECT_ID('dbo.well') IS NULL
 CREATE TABLE dbo.well (
     id            INT IDENTITY PRIMARY KEY,
     code          NVARCHAR(64)  NOT NULL UNIQUE,
     name          NVARCHAR(128) NULL,
     unit          NVARCHAR(16)  NULL,
-    planned_depth FLOAT         NULL
+    planned_depth FLOAT         NULL,
+    schema_name   NVARCHAR(128) NULL
 );
 GO
 
@@ -21,40 +26,33 @@ CREATE TABLE dbo.run (
     source_file NVARCHAR(256) NOT NULL,
     uploaded_at DATETIME2     NOT NULL,
     step_m      FLOAT         NULL,
-    units       NVARCHAR(16)  NULL
+    units       NVARCHAR(16)  NULL,
+    UNIQUE (well_id, source_file)
 );
 GO
 
-IF OBJECT_ID('dbo.sample') IS NULL
-CREATE TABLE dbo.sample (
-    id      BIGINT IDENTITY PRIMARY KEY,
-    run_id  INT          NOT NULL REFERENCES dbo.run(id),
-    curve   NVARCHAR(32) NOT NULL,
-    depth_m FLOAT        NOT NULL,
-    value   FLOAT        NOT NULL
-);
+IF COL_LENGTH('dbo.well', 'schema_name') IS NULL ALTER TABLE dbo.well ADD schema_name NVARCHAR(128) NULL;
+IF COL_LENGTH('dbo.run', 'shift_m') IS NULL ALTER TABLE dbo.run ADD shift_m FLOAT NULL;
+IF COL_LENGTH('dbo.run', 'shift_corr') IS NULL ALTER TABLE dbo.run ADD shift_corr FLOAT NULL;
+IF COL_LENGTH('dbo.run', 'ref_run_id') IS NULL ALTER TABLE dbo.run ADD ref_run_id INT NULL REFERENCES dbo.run(id);
+IF COL_LENGTH('dbo.run', 'ref_curve') IS NULL ALTER TABLE dbo.run ADD ref_curve NVARCHAR(32) NULL;
+IF COL_LENGTH('dbo.run', 'n_rows') IS NULL ALTER TABLE dbo.run ADD n_rows INT NULL;
+IF COL_LENGTH('dbo.run', 'n_missing') IS NULL ALTER TABLE dbo.run ADD n_missing INT NULL;
+IF COL_LENGTH('dbo.run', 'n_dup_depth') IS NULL ALTER TABLE dbo.run ADD n_dup_depth INT NULL;
+IF COL_LENGTH('dbo.run', 'analyzed_at') IS NULL ALTER TABLE dbo.run ADD analyzed_at DATETIME2 NULL;
+IF COL_LENGTH('dbo.run', 'grid_start_m') IS NULL ALTER TABLE dbo.run ADD grid_start_m FLOAT NULL;
+IF COL_LENGTH('dbo.run', 'grid_points') IS NULL ALTER TABLE dbo.run ADD grid_points INT NULL;
 GO
-
-IF OBJECT_ID('dbo.rejected') IS NULL
-CREATE TABLE dbo.rejected (
-    id      BIGINT IDENTITY PRIMARY KEY,
-    run_id  INT           NOT NULL REFERENCES dbo.run(id),
-    curve   NVARCHAR(32)  NULL,
-    depth_m FLOAT         NULL,
-    reason  NVARCHAR(256) NOT NULL
-);
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
+SET QUOTED_IDENTIFIER ON;
 GO
-
-IF OBJECT_ID('dbo.anomaly') IS NULL
-CREATE TABLE dbo.anomaly (
-    id          BIGINT IDENTITY PRIMARY KEY,
-    run_id      INT          NOT NULL REFERENCES dbo.run(id),
-    curve       NVARCHAR(32) NOT NULL,
-    depth_from  FLOAT        NOT NULL,
-    depth_to    FLOAT        NOT NULL,
-    kind        NVARCHAR(32) NOT NULL,
-    detected_at DATETIME2    NOT NULL
-);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.well') AND name = N'UX_well_schema')
+    CREATE UNIQUE INDEX UX_well_schema ON dbo.well(schema_name) WHERE schema_name IS NOT NULL;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.well)
