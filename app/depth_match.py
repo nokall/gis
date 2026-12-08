@@ -82,6 +82,8 @@ def resample(
 
 
 def pearson(left: Sequence[float], right: Sequence[float]) -> float | None:
+    if not left or min(left) == max(left) or min(right) == max(right):
+        return None
     mean_left = math.fsum(left) / len(left)
     mean_right = math.fsum(right) / len(right)
     a = [value - mean_left for value in left]

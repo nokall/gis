@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from app import main
 from app.anomalies import detect_run
 from app.las_reader import read_las
 from app.pipeline import process_las
@@ -74,3 +75,13 @@ def test_no_defects_and_short_feet_file(tmp_path):
     assert las.depth_unit.upper() == "F"
     assert len(las.rows) == 13
     assert las.rows[0][0] == pytest.approx(read_las(feet).rows[-1][0] + 1.5 / 0.3048)
+
+
+
+@pytest.mark.edge
+def test_simulate_cli_can_disable_defects(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "RAW", tmp_path)
+    source = make_synthetic_well(tmp_path / "source.las")
+    assert main.main(["simulate", "--src", str(source), "--no-defects"]) == 0
+    truth = json.loads((tmp_path / "source_sim.las.truth.json").read_text(encoding="utf-8"))
+    assert truth["defects"] == []

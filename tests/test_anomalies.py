@@ -99,3 +99,15 @@ def test_hampel_quality_on_seeded_noise():
     assert middle_hits >= 90
     assert edge_hits >= 95
     assert quiet_flags == 0
+
+
+
+@pytest.mark.edge
+def test_thin_resistive_bed_on_log_scale():
+    rng = Random(21)
+    depths = [i / 10 for i in range(100)]
+    values = [
+        10 ** (1 + 0.4 * math.exp(-((i - 50) / 6) ** 2) + rng.gauss(0, 0.008))
+        for i in range(len(depths))
+    ]
+    assert not detect_curve(depths, values, CurveLimit("RES", scale="log", spike_k=6))

@@ -107,15 +107,22 @@ def make_second_run(src, out, shift_m=1.5, noise=0.02, seed=42, defects=True, st
                 value = columns[first][j]
                 if value is None:
                     continue
+                window = columns[first][j - 4:j] + columns[first][j + 1:j + 5]
+                neighborhood = columns[first][j - 16:j + 17]
+                if not amplitude or None in neighborhood:
+                    continue
                 directions = [delta for delta in (amplitude, -amplitude) if lower <= value + delta <= upper]
-                if amplitude and directions:
-                    candidates.append((j, directions))
+                if directions:
+                    center = median(window)
+                    delta = max(directions, key=lambda offset: abs(value + offset - center))
+                    candidates.append((_scale(neighborhood), j, delta))
             if candidates:
-                j, directions = rng.choice(candidates)
-                delta = rng.choice(directions)
+                # A defect in a quiet interval stays distinguishable after depth resampling.
+                candidates.sort()
+                _, j, delta = rng.choice(candidates[:max(1, len(candidates) // 10)])
                 columns[first][j] += delta
                 record("spike", j, first, value=columns[first][j])
-                protected.update((first, k) for k in range(j - 5, j + 6))
+                protected.update((first, k) for k in range(j - 16, j + 17))
 
         plateau = numeric[1] if len(numeric) > 1 else first
         candidates = [i for i in range(n // 2, int(0.66 * n)) if columns[plateau][i] is not None]
