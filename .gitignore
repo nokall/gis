@@ -1,27 +1,32 @@
-# Секреты и настройки
-.env
+# Local credentials and file databases
+/.env
+/.gis-local/
 
 # Python
 __pycache__/
 *.pyc
 .pytest_cache/
-.venv/
-venv/
+/.venv/
+/venv/
 
-# Полные LAS-файлы (исключены из репозитория из-за объёма)
-data/raw/
+# Raw LAS files and generated exports
+/data/raw/*
+!/data/raw/.gitkeep
+/exchange/out/*
+!/exchange/out/.gitkeep
+/exchange/errors/*
+!/exchange/errors/.gitkeep
 
-# Результаты обмена, формируемые автоматически
-exchange/out/*.csv
-exchange/errors/*.csv
-
-# Служебные файлы IDE и ОС
-.vscode/settings.json
-.idea/
-.DS_Store
-Thumbs.db
-# ��������� ����� ����
+# Local coursework materials and backups
+/PROMPT.md
+/ОТЧЕТЫ/
+/ТЕОРИЯ_И_МЕТОДИЧКИ/
+/app.zip
+/ЗагрузкаАномалий.epf
 *.bak
 
-exchange/out/gis_snapshot*.json
-.gis-local/
+# Editor and OS files
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
