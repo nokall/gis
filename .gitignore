@@ -24,3 +24,4 @@ Thumbs.db
 *.bak
 
 exchange/out/gis_snapshot*.json
+.gis-local/
