@@ -63,5 +63,5 @@ def test_depth_units(unit, factor):
 @pytest.mark.edge
 @pytest.mark.parametrize("unit", ["", "km"])
 def test_invalid_depth_unit(unit):
-    with pytest.raises(ValueError, match="depth unit"):
+    with pytest.raises(ValueError, match="единица глубины"):
         depth_factor(unit)

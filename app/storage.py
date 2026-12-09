@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from itertools import islice
 
+from app.anomalies import DETAIL_RU
+
 
 _SCHEMA = re.compile(r"w_[A-Za-z0-9_]{1,100}")
 
@@ -23,7 +25,7 @@ def make_schema_name(code, taken=()):
 
 def check_schema(name):
     if not isinstance(name, str) or not _SCHEMA.fullmatch(name):
-        raise ValueError(f"Invalid well schema: {name!r}")
+        raise ValueError(f"Недопустимое имя схемы скважины: {name!r}.")
     return name
 
 
@@ -33,7 +35,7 @@ def lock_registry(cur):
         DECLARE @result int;
         EXEC @result = sys.sp_getapplock @Resource = N'gis_pipeline_registry',
             @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 30000;
-        IF @result < 0 THROW 50002, 'Could not lock the well registry', 1;
+        IF @result < 0 THROW 50002, 'Не удалось заблокировать реестр скважин.', 1;
     """)
 
 
@@ -49,7 +51,7 @@ def select_wells(cur, code=None):
     found = [well for well in wells if well["code"].upper() == code.strip().upper()]
     if not found:
         available = ", ".join(well["code"] for well in wells) or "?"
-        raise ValueError(f"Unknown well {code!r}. Available: {available}")
+        raise ValueError(f"Скважина {code!r} не найдена. Доступные скважины: {available}.")
     return found
 
 
@@ -281,7 +283,10 @@ def fetch_anomalies(cur, code=None, limit=None, *, kind=None, curve=None,
         {where}
         ORDER BY well, depth_from, depth_to, curve, kind, source_file
     """, tuple(params) or None)
-    return cur.fetchall()
+    rows = cur.fetchall()
+    for row in rows:
+        row["details"] = DETAIL_RU.get(row["details"], row["details"])
+    return rows
 
 
 def summary(cur, code=None):

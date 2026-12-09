@@ -44,11 +44,14 @@ def _number(row: dict, key: str, cast=float):
     raw = row.get(key)
     if not raw:
         return None
-    value = cast(raw.replace(",", "."))
+    try:
+        value = cast(raw.replace(",", "."))
+    except ValueError as exc:
+        raise ValueError(f"Некорректное число в поле {key}: {raw!r}") from exc
     if not math.isfinite(value):
-        raise ValueError(f"{key} must be finite")
+        raise ValueError(f"Параметр {key} должен быть конечным числом.")
     if key in {"window", "flat_len"} and value <= 0:
-        raise ValueError(f"{key} must be positive")
+        raise ValueError(f"Параметр {key} должен быть положительным.")
     return value
 
 
@@ -59,21 +62,21 @@ def read_limits(path: str | Path) -> dict[str, CurveLimit]:
         for raw in reader:
             try:
                 if None in raw:
-                    raise ValueError("too many columns")
+                    raise ValueError("слишком много столбцов")
                 row = {key: (value or "").strip() for key, value in raw.items()}
                 mnemonic = row.get("mnemonic", "").upper()
                 alias = row.get("alias", "").upper() or None
                 kind = row.get("kind") or "numeric"
                 scale = row.get("scale") or "lin"
                 if not mnemonic:
-                    raise ValueError("mnemonic is required")
+                    raise ValueError("не указана мнемоника кривой")
                 if kind not in {"numeric", "categorical", "angle", "skip"}:
-                    raise ValueError(f"unknown kind: {kind}")
+                    raise ValueError(f"неизвестный тип кривой {kind}")
                 if scale not in {"lin", "log"}:
-                    raise ValueError(f"unknown scale: {scale}")
+                    raise ValueError(f"неизвестная шкала {scale}")
                 keys = {mnemonic, alias or mnemonic}
                 if keys.intersection(limits):
-                    raise ValueError(f"duplicate mnemonic or alias: {mnemonic}")
+                    raise ValueError(f"повторяется мнемоника или псевдоним кривой {mnemonic}")
                 limit = CurveLimit(
                     mnemonic=mnemonic, unit=row.get("unit", ""), alias=alias,
                     min_value=_number(row, "min"), max_value=_number(row, "max"),
@@ -94,9 +97,9 @@ def check_value(value: float | None, lim: CurveLimit) -> tuple[str, str] | None:
     if value is None:
         return "NULL", "NULL"
     if not math.isfinite(value):
-        return "NAN", "Non-finite value"
+        return "NAN", "Значение не является конечным числом."
     if lim.kind == "categorical" and value != int(value):
-        return "NOT_INT", f"Expected an integer, got {value}"
+        return "NOT_INT", f"Ожидается целое число, получено {value}."
     if lim.min_value is not None and value < lim.min_value:
         return "LT_MIN", f"{value} < {lim.min_value}"
     if lim.max_value is not None and value > lim.max_value:
@@ -110,7 +113,7 @@ def depth_factor(unit: str) -> float:
         return 1.0
     if name in {"f", "ft", "feet", "foot"}:
         return 0.3048
-    raise ValueError(f"Unknown depth unit: {unit!r}")
+    raise ValueError(f"Неизвестная единица глубины: {unit!r}.")
 
 
 def clean_depths(depths: Sequence[float | None], ndigits: int = 6) -> DepthClean:
@@ -139,9 +142,9 @@ def validate_point(curve: str, value: float | None, limits: dict[str, CurveLimit
     if value is None:
         return ["NULL"]
     if not math.isfinite(value):
-        return ["Non-finite value"]
+        return ["Значение не является конечным числом."]
     limit = limits.get(curve.upper())
     if limit is None:
-        return [f"Unknown curve: {curve}"]
+        return [f"Неизвестная кривая: {curve}."]
     error = check_value(value, limit)
     return [error[1]] if error else []

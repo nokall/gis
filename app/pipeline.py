@@ -12,6 +12,13 @@ from app.validate import CurveLimit, check_value, clean_depths, depth_factor
 ReferenceLoader = Callable[[str], tuple[Sequence[float], Sequence[float | None]] | None]
 
 
+SHIFT_REASON_RU = {
+    "no_data": "нет данных для сопоставления",
+    "short_overlap": "в общей части замеров недостаточно точек",
+    "flat_signal": "на общем участке сигнал постоянен, корреляцию вычислить нельзя",
+}
+
+
 class PipelineError(ValueError):
     pass
 
@@ -73,16 +80,16 @@ def _find_shift(grid, curves, series, loader, step, max_gap, max_shift_m, min_co
         ref_values = resample(ref_x, ref_y, ref_grid, max_gap=max_gap)
         result = ncc_shift(ref_grid, ref_values, grid, curves[name], step, max_shift_m)
         if result.reason:
-            warnings.append(f"{name}: {result.reason}")
+            warnings.append(f"Кривая {name}: {SHIFT_REASON_RU[result.reason]}.")
             continue
         if series[name][0].role != "ref":
-            warnings.append(f"Fallback reference curve: {name}")
+            warnings.append(f"Для сопоставления использована резервная опорная кривая {name}.")
         if result.at_limit:
-            warnings.append(f"{name}: shift at search limit")
+            warnings.append(f"Кривая {name}: оценка сдвига достигла границы поиска.")
         if result.corr < min_corr:
-            warnings.append(f"{name}: low correlation, shift not applied")
+            warnings.append(f"Кривая {name}: корреляция ниже порога, сдвиг не применён.")
         return name, result
-    warnings.append("No usable reference curve")
+    warnings.append("Не удалось подобрать опорную кривую для сопоставления.")
     return None, None
 
 
@@ -93,23 +100,24 @@ def process_las(
 ) -> ProcessedRun:
     well_code = (las.well.get("WELL") or las.well.get("UWI") or "").strip().upper()
     if not well_code:
-        raise PipelineError("WELL or UWI is required")
+        raise PipelineError("В заголовке LAS укажите код скважины в поле WELL или UWI.")
     try:
         factor = depth_factor(las.depth_unit)
         raw_depths = [row[0] * factor if row and row[0] is not None else None for row in las.rows]
         cleaned = clean_depths(raw_depths)
         depths = [raw_depths[index] for index in cleaned.keep]
         if not depths:
-            raise ValueError("No valid depth rows")
+            raise ValueError("В замере нет строк с корректной глубиной.")
         step = choose_step(depths, requested_step)
     except ValueError as exc:
         raise PipelineError(str(exc)) from exc
 
+    depth_reasons = {"DUP_DEPTH": "Повтор глубины.", "BAD_DEPTH": "Некорректная глубина."}
     rejections = [
-        Rejection(None, raw_depths[index] if code == "DUP_DEPTH" else None, code, code)
+        Rejection(None, raw_depths[index] if code == "DUP_DEPTH" else None, code, depth_reasons[code])
         for index, code in cleaned.dropped
     ]
-    warnings = ["Depth rows reordered"] if cleaned.reordered else []
+    warnings = ["Строки замера отсортированы по возрастанию глубины."] if cleaned.reordered else []
     missing = 0
     series = {}
     unknown = set()
@@ -118,14 +126,14 @@ def process_las(
         limit = limits.get(mnemonic)
         if limit is None:
             if mnemonic not in unknown:
-                rejections.append(Rejection(mnemonic, None, "UNKNOWN_CURVE", "Curve missing from limits.csv"))
+                rejections.append(Rejection(mnemonic, None, "UNKNOWN_CURVE", "Кривая отсутствует в справочнике limits.csv."))
                 unknown.add(mnemonic)
             continue
         if limit.kind == "skip":
             continue
         name = limit.name
         if name in series:
-            warnings.append(f"Duplicate curve: {name}")
+            warnings.append(f"Повторная кривая {name} пропущена.")
             continue
         xs, values = [], []
         for index, depth in zip(cleaned.keep, depths):

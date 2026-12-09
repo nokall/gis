@@ -47,19 +47,19 @@ def _numeric(values):
 def make_second_run(src, out, shift_m=1.5, noise=0.02, seed=42, defects=True, step_curve=None) -> dict:
     src, out = Path(src), Path(out)
     if src.resolve() == out.resolve():
-        raise ValueError("Source and generated LAS must be different files")
+        raise ValueError("Для исходного и создаваемого LAS укажите разные файлы.")
     if not math.isfinite(shift_m) or not math.isfinite(noise) or noise < 0:
-        raise ValueError("Shift and noise must be finite and noise must be nonnegative")
+        raise ValueError("Сдвиг и уровень шума должны быть конечными числами. Уровень шума должен быть неотрицательным.")
     las = read_las(src)
     unit = las.depth_unit
     factor = depth_factor(unit)
     well = las.well.get("WELL") or las.well.get("UWI")
     if not well:
-        raise ValueError("WELL or UWI is required")
+        raise ValueError("В заголовке LAS укажите код скважины в поле WELL или UWI.")
     depths = [row[0] if row else None for row in las.rows]
     ordered_rows = [las.rows[i] for i in clean_depths(depths).keep]
     if not ordered_rows:
-        raise ValueError("No valid depth rows")
+        raise ValueError("В замере нет строк с корректной глубиной.")
     depths = [row[0] for row in ordered_rows]
     columns = [
         [row[i] if i < len(row) and row[i] is not None and math.isfinite(row[i]) else None
@@ -140,7 +140,7 @@ def make_second_run(src, out, shift_m=1.5, noise=0.02, seed=42, defects=True, st
                 {names[i], limits[names[i]].name if names[i] in limits else names[i]}
             ]
             if not matches:
-                raise ValueError(f"Unknown numeric step curve: {step_curve}")
+                raise ValueError(f"Не найдена числовая кривая для добавления ступени: {step_curve}.")
             col = matches[0]
             start = int(0.82 * n)
             delta = 12 * _scale(measured[col])
@@ -189,7 +189,7 @@ def make_second_run(src, out, shift_m=1.5, noise=0.02, seed=42, defects=True, st
 
 def make_synthetic_well(out, well="SIM-1", n=400, step=0.5, start=1500.0, seed=1):
     if n < 1 or step <= 0:
-        raise ValueError("Synthetic well needs at least one row and a positive step")
+        raise ValueError("Для генерации замера нужны хотя бы одна строка и положительный шаг.")
     rng = Random(seed)
     gamma = [80 + 18 * math.sin(i / 15) + 10 * math.cos(i / 7) + rng.gauss(0, 0.25)
              for i in range(n)]

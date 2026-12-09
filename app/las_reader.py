@@ -126,9 +126,9 @@ def read_las(path: str | Path) -> LasData:
     if not version:
         raise LasError("секция ~V не найдена или VERS не указан")
     if not version.startswith("2"):
-        raise LasError(f"Unsupported LAS version: {version}")
+        raise LasError(f"Неподдерживаемая версия LAS: {version}.")
     if wrap == "YES":
-        raise LasError("WRAP YES is unsupported")
+        raise LasError("Режим WRAP YES не поддерживается.")
     if not curves:
         raise LasError("секция ~C не найдена или не содержит кривых")
     if not rows:

@@ -75,3 +75,24 @@ def test_init_retries_sql_server_recovery_only(monkeypatch):
     with pytest.raises(OperationalError):
         main._execute_init_batch(cursor, "USE gis_pipeline")
     cursor.execute.assert_called_once()
+
+
+
+@pytest.mark.edge
+def test_existing_anomaly_details_are_localized_for_display_and_export(monkeypatch):
+    from app import storage
+    from app.anomalies import DETAIL_RU
+    from app.exchange import anomaly_csv
+
+    monkeypatch.setattr(storage, "_anomaly_union", lambda cur, code: "SELECT 1")
+    cursor = Mock()
+    cursor.fetchall.return_value = [
+        {"kind": "spike", "detected_at": None, "details": text}
+        for text in [*DETAIL_RU, "Комментарий геофизика", None]
+    ]
+    rows = storage.fetch_anomalies(cursor)
+    assert [row["details"] for row in rows] == [*DETAIL_RU.values(), "Комментарий геофизика", None]
+    csv_text = anomaly_csv(rows).decode("utf-8-sig")
+    for original, translation in DETAIL_RU.items():
+        assert translation in csv_text
+        assert original not in csv_text

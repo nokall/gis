@@ -29,13 +29,13 @@ def median_step(depths: Sequence[float]) -> float | None:
 def choose_step(depths: Sequence[float], requested: float | None = None) -> float:
     step = median_step(depths) if requested is None else requested
     if step is None or not math.isfinite(step) or round(step, 4) <= 0:
-        raise ValueError("A positive, finite depth step is required")
+        raise ValueError("Не удалось определить положительный конечный шаг глубины.")
     return round(step, 4)
 
 
 def make_grid(start: float, stop: float, step: float) -> list[float]:
     if not math.isfinite(step) or step <= 0:
-        raise ValueError("Grid step must be positive and finite")
+        raise ValueError("Шаг сетки должен быть положительным конечным числом.")
     if stop < start:
         return []
     first = math.ceil((start - _TOL) / step)
@@ -48,9 +48,9 @@ def resample(
     mode: str = "linear", max_gap: float | None = None, period: float | None = None,
 ) -> list[float | None]:
     if len(depths) != len(values) or any(b <= a for a, b in zip(depths, depths[1:])):
-        raise ValueError("Values must match strictly increasing depths")
+        raise ValueError("Каждому значению должна соответствовать глубина. Глубины должны строго возрастать.")
     if mode not in {"linear", "nearest"} or (period is not None and period <= 0):
-        raise ValueError("Invalid interpolation mode or period")
+        raise ValueError("Некорректный режим или период интерполяции.")
     if not depths:
         return [None] * len(grid)
 
@@ -98,9 +98,9 @@ def ncc_shift(
     step: float, max_shift_m: float, min_overlap: int = 20,
 ) -> ShiftResult:
     if step <= 0 or not math.isfinite(step) or max_shift_m < 0 or not math.isfinite(max_shift_m):
-        raise ValueError("Invalid shift search step or range")
+        raise ValueError("Некорректный шаг или диапазон поиска сдвига.")
     if min_overlap < 2:
-        raise ValueError("At least two overlapping points are required")
+        raise ValueError("Для сопоставления нужны хотя бы две общие точки.")
     ref = {round(d / step): v for d, v in zip(ref_depths, ref_values) if v is not None}
     target = {round(d / step): v for d, v in zip(tgt_depths, tgt_values) if v is not None}
     if not ref or not target:

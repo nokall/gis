@@ -21,6 +21,17 @@ KIND_RU = {
 }
 
 
+# Ключи также встречаются в ранее сохранённых замерах.
+DETAIL_RU = {
+    "Hampel residual": "Значение отклоняется от локального уровня сильнее порога Хампеля.",
+    "Hampel residual (segment edge)": "На краю участка значение отклоняется от локального тренда сильнее порога Хампеля.",
+    "Near-constant interval": "Значение кривой остаётся почти постоянным на всём интервале.",
+    "Change in window medians": "Медианный уровень кривой резко меняется между соседними окнами.",
+    "Elevated caliper": "Диаметр ствола на этом интервале превышает порог относительно медианного диаметра.",
+    "Correlation below threshold": "Корреляция двух кривых на этом интервале ниже заданного порога.",
+}
+
+
 @dataclass(frozen=True)
 class Anomaly:
     curve: str
@@ -107,9 +118,9 @@ def detect_spikes(depths, values, curve, *, window=9, spike_k=5.0, eps=0.0):
     result = []
     for group in _groups(flags):
         first, last = group[0][0], group[-1][0]
-        detail = "Hampel residual"
+        detail = DETAIL_RU["Hampel residual"]
         if first < half or last >= len(values) - half:
-            detail += " (segment edge)"
+            detail = DETAIL_RU["Hampel residual (segment edge)"]
         result.append(Anomaly(curve, "spike", depths[first], depths[last],
                               max(score for _, score in group), len(group), detail))
     return result
@@ -124,7 +135,7 @@ def detect_flat(depths, values, curve, *, flat_len=12, eps=0.0):
         length = end - start
         if length >= flat_len:
             result.append(Anomaly(curve, "flat", depths[start], depths[end - 1],
-                                  length / flat_len, length, "Near-constant interval"))
+                                  length / flat_len, length, DETAIL_RU["Near-constant interval"]))
         start = end
     return result
 
@@ -147,7 +158,7 @@ def detect_steps(depths, values, curve, *, step_k, step_window=15, eps=0.0):
         candidates = range(max(1, group[0][0] - 2), min(len(values), group[-1][0] + 3))
         point = max(candidates, key=lambda j: abs(values[j] - values[j - 1]))
         result.append(Anomaly(curve, "step", depths[point], depths[point],
-                              max(score for _, score in group), 1, "Change in window medians"))
+                              max(score for _, score in group), 1, DETAIL_RU["Change in window medians"]))
     return result
 
 
@@ -163,7 +174,7 @@ def detect_washout(depths, values, curve, *, washout=0.25, washout_len=3):
         for i in range(start, stop):
             if values[i] > base * (1 + washout):
                 flags.append((i, values[i] / base))
-    return _intervals(depths, curve, "washout", flags, washout_len, "Elevated caliper")
+    return _intervals(depths, curve, "washout", flags, washout_len, DETAIL_RU["Elevated caliper"])
 
 
 def _transform(values, limit):
@@ -206,7 +217,7 @@ def detect_pair(depths, values, partner_values, limit, partner, *, corr_window=3
         if corr is not None and corr < threshold:
             flags.append((start + corr_window // 2, threshold - corr))
     return _intervals(depths, f"{limit.name}~{partner.name}", "corr", flags, 3,
-                      "Correlation below threshold")
+                      DETAIL_RU["Correlation below threshold"])
 
 
 def detect_curve(depths, values, limit: CurveLimit):

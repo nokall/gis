@@ -5,7 +5,7 @@ USE gis_pipeline;
 GO
 
 IF OBJECT_ID(N'dbo.sample', N'U') IS NOT NULL
-    THROW 50001, N'Old schema found. Run python -m app.main reset --yes, then init again.', 1;
+    THROW 50001, N'Обнаружена старая структура базы. Для очистки выполните python -m app.main reset --yes, затем повторите init.', 1;
 GO
 
 IF OBJECT_ID('dbo.well') IS NULL

@@ -46,8 +46,10 @@ def ingest_las(path, limits_path=None, max_shift_m=5.0, min_corr=0.5):
             cur = conn.cursor(as_dict=True)
             storage.lock_registry(cur)
             storage.rebuild_views(cur)
-    except Exception as exc:
-        warning = f"Представление dbo.v_anomaly_all не обновлено: {exc}"
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Ошибка обновления представления dbo.v_anomaly_all")
+        warning = "Замер сохранён, но обновить общее представление аномалий не удалось."
         run.warnings.append(warning)
         print(f"Предупреждение: {warning}")
 

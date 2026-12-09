@@ -37,6 +37,7 @@ def test_cleaning_preserves_row_association_and_counts_missing():
     )
     run = process_las(las, LIMITS)
     assert run.stats["rows_kept"] == 3
+    assert "Строки замера отсортированы по возрастанию глубины." in run.warnings
     assert run.stats["depth_reordered"]
     assert run.stats["missing"] == 1
     assert run.stats["depth_dups"] == 1
@@ -71,4 +72,4 @@ def test_reference_alignment_and_low_correlation():
     assert low.shift_m == 0
     assert low.stats["shift_estimated"] == 0.5
     assert low.shift_corr < 0.999
-    assert any("search limit" in warning for warning in low.warnings)
+    assert any("границы поиска" in warning for warning in low.warnings)
