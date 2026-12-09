@@ -2,6 +2,8 @@
 
 import csv
 import re
+import json
+from tempfile import NamedTemporaryFile
 from io import StringIO
 from pathlib import Path
 
@@ -37,8 +39,9 @@ def anomaly_csv(rows):
 
 
 def export_to_1c(well=None, out_dir="exchange/out"):
-    with db.connection() as conn:
+    with db.transaction() as conn:
         cur = conn.cursor(as_dict=True)
+        storage.lock_registry(cur)
         rows = storage.summary(cur, well)
         anomalies = storage.fetch_anomalies(cur, well)
     out_dir = Path(out_dir)
@@ -46,4 +49,20 @@ def export_to_1c(well=None, out_dir="exchange/out"):
     summary = export_csv(rows, out_dir / f"well_summary{suffix}.csv")
     anomalies_path = out_dir / f"anomalies{suffix}.csv"
     anomalies_path.write_bytes(anomaly_csv(anomalies))
+    # Publish both tables as one indivisible snapshot for the register importer.
+    snapshot = {
+        "version": 1, "scope": well.strip().upper() if well is not None else None,
+        "wells": rows,
+        "intervals": [dict(row, kind=KIND_RU.get(row["kind"], row["kind"]),
+                           detected_at=str(row["detected_at"])[:10]) for row in anomalies],
+    }
+    destination = out_dir / f"gis_snapshot{suffix}.json"
+    stream = NamedTemporaryFile(dir=out_dir, delete=False, mode="w", encoding="utf-8")
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            json.dump(snapshot, stream, ensure_ascii=False, allow_nan=False)
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
     return summary, anomalies_path

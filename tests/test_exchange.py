@@ -1,4 +1,5 @@
 import csv
+import json
 from contextlib import contextmanager
 from datetime import datetime
 from unittest.mock import Mock
@@ -29,6 +30,7 @@ def fake_storage(monkeypatch):
         yield Mock()
 
     monkeypatch.setattr(exchange.db, "connection", connection)
+    monkeypatch.setattr(exchange.db, "transaction", connection)
     monkeypatch.setattr(exchange.storage, "summary", lambda cur, code=None: [
         row for row in (A10, NURSERY) if code is None or row["code"] == code
     ])
@@ -54,9 +56,15 @@ def test_csv_encoding_columns_filter_and_empty_file(tmp_path, fake_storage):
     assert row["depth_from"] == "1000.5"
     assert row["detected_at"] == "2024-10-09"
     _, empty = exchange.export_to_1c("NURSERY-1", tmp_path)
+    snapshot = json.loads((tmp_path / "gis_snapshot_NURSERY-1.json").read_text(encoding="utf-8"))
+    assert snapshot["scope"] == "NURSERY-1" and snapshot["intervals"] == []
+    assert [row["code"] for row in snapshot["wells"]] == ["NURSERY-1"]
     assert len(empty.read_text(encoding="utf-8-sig").splitlines()) == 1
     all_summary, all_anomalies = exchange.export_to_1c(out_dir=tmp_path)
     assert (all_summary.name, all_anomalies.name) == ("well_summary.csv", "anomalies.csv")
+    full = json.loads((tmp_path / "gis_snapshot.json").read_text(encoding="utf-8"))
+    assert full["scope"] is None and full["intervals"][0]["kind"] == KIND_RU["spike"]
+    assert full["intervals"][0]["detected_at"] == "2024-10-09"
     assert "NURSERY-1" in all_summary.read_text(encoding="utf-8-sig")
 
 

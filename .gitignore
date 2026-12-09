@@ -22,3 +22,5 @@ exchange/errors/*.csv
 Thumbs.db
 # Резервные копии базы
 *.bak
+
+exchange/out/gis_snapshot*.json

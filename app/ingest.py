@@ -55,7 +55,7 @@ def ingest_las(path, limits_path=None, max_shift_m=5.0, min_corr=0.5):
 
     return dict(
         skipped=0, well=code, file=source, run_id=run_id, schema=schema,
-        **{key: run.stats[key] for key in ("accepted", "rejected", "missing", "depth_dups")},
+        **{key: run.stats[key] for key in ("accepted", "rejected", "missing", "depth_dups", "reconstructed")},
         shift_m=run.shift_m, shift_corr=run.shift_corr, ref_curve=run.ref_curve,
         ref_run=ref_id, warnings=run.warnings,
     )

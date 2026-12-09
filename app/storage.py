@@ -134,14 +134,16 @@ def create_run(cur, well_id, run, ref_run_id):
     cur.execute("""
         INSERT INTO dbo.run (
             well_id, source_file, uploaded_at, step_m, units, shift_m, shift_corr,
-            ref_run_id, ref_curve, n_rows, n_missing, n_dup_depth, grid_start_m, grid_points
+            ref_run_id, ref_curve, n_rows, n_missing, n_dup_depth, grid_start_m, grid_points,
+            n_accepted, n_rejected, n_reconstructed
         )
         OUTPUT INSERTED.id
-        VALUES (%s, %s, SYSUTCDATETIME(), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, SYSUTCDATETIME(), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, (
         well_id, run.source_file, run.grid_step_m, run.depth_unit,
         run.shift_m, run.shift_corr, ref_run_id, run.ref_curve, run.stats["rows_total"],
         run.stats["missing"], run.stats["depth_dups"], run.grid[0] if run.grid else None, len(run.grid),
+        run.stats['accepted'], run.stats['rejected'], run.stats['reconstructed'],
     ))
     return cur.fetchone()["id"]
 
@@ -294,25 +296,24 @@ def summary(cur, code=None):
     for well in select_wells(cur, code):
         cur.execute("""
             SELECT COUNT(*) AS runs, COALESCE(SUM(CAST(n_missing AS BIGINT)), 0) AS missing,
+                CASE WHEN COUNT(*) = COUNT(n_accepted) THEN COALESCE(SUM(n_accepted), 0) END AS accepted,
+                CASE WHEN COUNT(*) = COUNT(n_rejected) THEN COALESCE(SUM(n_rejected), 0) END AS rejected,
+                CASE WHEN COUNT(*) = COUNT(n_reconstructed) THEN COALESCE(SUM(n_reconstructed), 0) END AS reconstructed,
                 (SELECT TOP (1) shift_m FROM dbo.run WHERE well_id = %s
                     ORDER BY uploaded_at DESC, id DESC) AS last_shift_m
             FROM dbo.run WHERE well_id = %s
         """, (well["id"], well["id"]))
         counts = cur.fetchone()
         name = well["schema_name"]
-        quality = dict(accepted=0, rejected=0, anomalies=0)
+        anomalies = 0
         if name:
-            name = check_schema(name)
-            cur.execute(f"""
-                SELECT (SELECT COUNT_BIG(*) FROM [{name}].sample) AS accepted,
-                       (SELECT COUNT_BIG(*) FROM [{name}].rejected) AS rejected,
-                       (SELECT COUNT_BIG(*) FROM [{name}].anomaly) AS anomalies
-            """)
-            quality = cur.fetchone()
-        total = quality["accepted"] + quality["rejected"]
+            cur.execute(f"SELECT COUNT_BIG(*) AS anomalies FROM [{check_schema(name)}].anomaly")
+            anomalies = cur.fetchone()["anomalies"]
+        accepted = counts["accepted"]
+        total = accepted + counts["rejected"] + counts["missing"] if accepted is not None else 0
         result.append(dict(
-            code=well["code"], schema=name, **counts, **quality,
-            quality_ratio=quality["accepted"] / total if total else None,
+            code=well["code"], schema=name, **counts, anomalies=anomalies,
+            quality_ratio=accepted / total if total else None,
         ))
     return result
 

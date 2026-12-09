@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataCompositionSchema xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:v8="http://v8.1c.ru/8.1/data/core">
+  <dataSource>
+    <name>Источник</name>
+    <dataSourceType>Local</dataSourceType>
+  </dataSource>
+  <dataSet xsi:type="DataSetQuery">
+    <name>Интервалы</name>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>Скважина</dataPath>
+      <field>Скважина</field>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>Замер</dataPath>
+      <field>Замер</field>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>ВидАномалии</dataPath>
+      <field>ВидАномалии</field>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>Кривая</dataPath>
+      <field>Кривая</field>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>ГлубинаОт</dataPath>
+      <field>ГлубинаОт</field>
+      <title xsi:type="v8:LocalStringType">
+        <v8:item>
+          <v8:lang>ru</v8:lang>
+          <v8:content>От, м</v8:content>
+        </v8:item>
+      </title>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>ГлубинаДо</dataPath>
+      <field>ГлубинаДо</field>
+      <title xsi:type="v8:LocalStringType">
+        <v8:item>
+          <v8:lang>ru</v8:lang>
+          <v8:content>До, м</v8:content>
+        </v8:item>
+      </title>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>ДатаОбнаружения</dataPath>
+      <field>ДатаОбнаружения</field>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>Пояснение</dataPath>
+      <field>Пояснение</field>
+    </field>
+    <field xsi:type="DataSetFieldField">
+      <dataPath>КоличествоИнтервалов</dataPath>
+      <field>КоличествоИнтервалов</field>
+      <title xsi:type="v8:LocalStringType">
+        <v8:item>
+          <v8:lang>ru</v8:lang>
+          <v8:content>Число интервалов</v8:content>
+        </v8:item>
+      </title>
+      <appearance>
+        <dcscor:item xsi:type="dcsset:SettingsParameterValue">
+          <dcscor:parameter>Формат</dcscor:parameter>
+          <dcscor:value xsi:type="xs:string">ЧН=0; ЧДЦ=0</dcscor:value>
+        </dcscor:item>
+      </appearance>
+    </field>
+    <dataSource>Источник</dataSource>
+    <query>ВЫБРАТЬ С.Скважина КАК Скважина, Интервалы.Замер КАК Замер, Интервалы.ВидАномалии КАК ВидАномалии, Интервалы.Кривая КАК Кривая, Интервалы.ГлубинаОт КАК ГлубинаОт, Интервалы.ГлубинаДо КАК ГлубинаДо, Интервалы.ДатаОбнаружения КАК ДатаОбнаружения, Интервалы.Пояснение КАК Пояснение, ВЫБОР КОГДА Интервалы.НомерИнтервала ЕСТЬ NULL ТОГДА 0 ИНАЧЕ 1 КОНЕЦ КАК КоличествоИнтервалов ИЗ РегистрСведений.СводкиГИС КАК С ЛЕВОЕ СОЕДИНЕНИЕ РегистрСведений.ИнтервалыГИС КАК Интервалы ПО С.Скважина = Интервалы.Скважина</query>
+  </dataSet>
+  <totalField>
+    <dataPath>КоличествоИнтервалов</dataPath>
+    <expression>Сумма(КоличествоИнтервалов)</expression>
+  </totalField>
+  <settingsVariant>
+    <dcsset:name>Основной</dcsset:name>
+    <dcsset:presentation xsi:type="v8:LocalStringType">
+      <v8:item>
+        <v8:lang>ru</v8:lang>
+        <v8:content>Аномалии по скважинам</v8:content>
+      </v8:item>
+    </dcsset:presentation>
+    <dcsset:settings>
+      <dcsset:selection>
+        <dcsset:item xsi:type="dcsset:SelectedItemField">
+          <dcsset:field>ГлубинаОт</dcsset:field>
+        </dcsset:item>
+        <dcsset:item xsi:type="dcsset:SelectedItemField">
+          <dcsset:field>ГлубинаДо</dcsset:field>
+        </dcsset:item>
+        <dcsset:item xsi:type="dcsset:SelectedItemField">
+          <dcsset:field>ДатаОбнаружения</dcsset:field>
+        </dcsset:item>
+        <dcsset:item xsi:type="dcsset:SelectedItemField">
+          <dcsset:field>Пояснение</dcsset:field>
+        </dcsset:item>
+        <dcsset:item xsi:type="dcsset:SelectedItemField">
+          <dcsset:field>КоличествоИнтервалов</dcsset:field>
+        </dcsset:item>
+      </dcsset:selection>
+      <dcsset:filter>
+        <dcsset:item xsi:type="dcsset:FilterItemComparison">
+          <dcsset:use>false</dcsset:use>
+          <dcsset:left xsi:type="dcscor:Field">Скважина</dcsset:left>
+          <dcsset:comparisonType>Equal</dcsset:comparisonType>
+          <dcsset:right xsi:type="xs:string"/>
+          <dcsset:userSettingID>d5a01d56-c77f-4067-832e-0260f2485631</dcsset:userSettingID>
+        </dcsset:item>
+        <dcsset:item xsi:type="dcsset:FilterItemComparison">
+          <dcsset:use>false</dcsset:use>
+          <dcsset:left xsi:type="dcscor:Field">Кривая</dcsset:left>
+          <dcsset:comparisonType>Equal</dcsset:comparisonType>
+          <dcsset:right xsi:type="xs:string"/>
+          <dcsset:userSettingID>ca9e8364-d298-4381-b648-e9ef0d611d44</dcsset:userSettingID>
+        </dcsset:item>
+        <dcsset:item xsi:type="dcsset:FilterItemComparison">
+          <dcsset:use>false</dcsset:use>
+          <dcsset:left xsi:type="dcscor:Field">ВидАномалии</dcsset:left>
+          <dcsset:comparisonType>Equal</dcsset:comparisonType>
+          <dcsset:right xsi:type="xs:string"/>
+          <dcsset:userSettingID>431934ae-c22f-49b5-a2e9-8d75321334ca</dcsset:userSettingID>
+        </dcsset:item>
+      </dcsset:filter>
+      <dcsset:item xsi:type="dcsset:StructureItemGroup">
+        <dcsset:groupItems>
+          <dcsset:item xsi:type="dcsset:GroupItemField">
+            <dcsset:field>Скважина</dcsset:field>
+          </dcsset:item>
+        </dcsset:groupItems>
+        <dcsset:order>
+          <dcsset:item xsi:type="dcsset:OrderItemAuto"/>
+        </dcsset:order>
+        <dcsset:selection>
+          <dcsset:item xsi:type="dcsset:SelectedItemAuto"/>
+        </dcsset:selection>
+        <dcsset:item xsi:type="dcsset:StructureItemGroup">
+          <dcsset:groupItems>
+            <dcsset:item xsi:type="dcsset:GroupItemField">
+              <dcsset:field>Замер</dcsset:field>
+            </dcsset:item>
+          </dcsset:groupItems>
+          <dcsset:order>
+            <dcsset:item xsi:type="dcsset:OrderItemAuto"/>
+          </dcsset:order>
+          <dcsset:selection>
+            <dcsset:item xsi:type="dcsset:SelectedItemAuto"/>
+          </dcsset:selection>
+          <dcsset:item xsi:type="dcsset:StructureItemGroup">
+            <dcsset:groupItems>
+              <dcsset:item xsi:type="dcsset:GroupItemField">
+                <dcsset:field>ВидАномалии</dcsset:field>
+              </dcsset:item>
+            </dcsset:groupItems>
+            <dcsset:order>
+              <dcsset:item xsi:type="dcsset:OrderItemAuto"/>
+            </dcsset:order>
+            <dcsset:selection>
+              <dcsset:item xsi:type="dcsset:SelectedItemAuto"/>
+            </dcsset:selection>
+            <dcsset:item xsi:type="dcsset:StructureItemGroup">
+              <dcsset:groupItems>
+                <dcsset:item xsi:type="dcsset:GroupItemField">
+                  <dcsset:field>Кривая</dcsset:field>
+                </dcsset:item>
+              </dcsset:groupItems>
+              <dcsset:order>
+                <dcsset:item xsi:type="dcsset:OrderItemAuto"/>
+              </dcsset:order>
+              <dcsset:selection>
+                <dcsset:item xsi:type="dcsset:SelectedItemAuto"/>
+              </dcsset:selection>
+              <dcsset:item xsi:type="dcsset:StructureItemGroup">
+                <dcsset:order>
+                  <dcsset:item xsi:type="dcsset:OrderItemAuto"/>
+                </dcsset:order>
+                <dcsset:selection>
+                  <dcsset:item xsi:type="dcsset:SelectedItemAuto"/>
+                </dcsset:selection>
+              </dcsset:item>
+            </dcsset:item>
+          </dcsset:item>
+        </dcsset:item>
+      </dcsset:item>
+    </dcsset:settings>
+  </settingsVariant>
+</DataCompositionSchema>

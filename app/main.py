@@ -96,7 +96,7 @@ def cmd_ingest(path, run_detection=False):
     else:
         print(
             f"{stats['well']}: принято {stats['accepted']}, отклонено {stats['rejected']}, "
-            f"пропусков {stats['missing']}, сдвиг {stats['shift_m']:+.3f} м"
+            f"пропусков {stats['missing']}, восстановлено на сетке {stats['reconstructed']}, сдвиг {stats['shift_m']:+.3f} м"
         )
         for warning in stats["warnings"]:
             print(f"Предупреждение: {warning}")
@@ -127,8 +127,9 @@ def cmd_report(well):
 def cmd_export(well):
     from app.exchange import export_to_1c
 
-    for path in export_to_1c(well):
-        print(path)
+    from app.exchange import export_suffix
+    summary, anomalies = export_to_1c(well)
+    print(summary, anomalies, summary.parent / f"gis_snapshot{export_suffix(well)}.json", sep="\n")
     return 0
 
 

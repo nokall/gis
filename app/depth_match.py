@@ -46,6 +46,7 @@ def make_grid(start: float, stop: float, step: float) -> list[float]:
 def resample(
     depths: Sequence[float], values: Sequence[float], grid: Sequence[float],
     mode: str = "linear", max_gap: float | None = None, period: float | None = None,
+    *, counters: dict[str, int] | None = None,
 ) -> list[float | None]:
     if len(depths) != len(values) or any(b <= a for a, b in zip(depths, depths[1:])):
         raise ValueError("Каждому значению должна соответствовать глубина. Глубины должны строго возрастать.")
@@ -69,6 +70,8 @@ def resample(
             if max_gap is not None and gap > max_gap + _TOL:
                 result.append(None)
                 continue
+            if counters is not None:
+                counters["reconstructed"] += 1
             t = (node - depths[left]) / gap
             if mode == "nearest":
                 result.append(values[left] if t <= 0.5 else values[right])
@@ -106,7 +109,7 @@ def ncc_shift(
     if not ref or not target:
         return ShiftResult(reason="no_data")
 
-    radius = round(max_shift_m / step)
+    radius = math.floor(math.nextafter(max_shift_m / step, math.inf))
     candidates = {}
     longest = 0
     for offset in range(-radius, radius + 1):
@@ -131,7 +134,8 @@ def ncc_shift(
         curvature = previous - 2 * corr + following
         if curvature < 0:
             fraction = max(-0.5, min(0.5, 0.5 * (previous - following) / curvature))
-    return ShiftResult((best + fraction) * step, corr, count, abs(best) == radius)
+    shift = max(-max_shift_m, min(max_shift_m, (best + fraction) * step))
+    return ShiftResult(shift, corr, count, abs(best) == radius)
 
 
 def apply_shift(depths: Sequence[float], shift_m: float) -> list[float]:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app import db, storage
 
-SUMMARY_FIELDS = ("code", "accepted", "rejected", "missing", "anomalies", "quality_ratio", "runs", "last_shift_m")
+SUMMARY_FIELDS = ("code", "accepted", "rejected", "missing", "anomalies", "quality_ratio", "runs", "last_shift_m", "reconstructed")
 
 
 def build_report(well=None):
@@ -19,7 +19,7 @@ def print_report(rows):
         return
     print(
         f"{'Скважина':<16} {'Замеры':>7} {'Принято':>9} {'Отклонено':>10} "
-        f"{'Пропуски':>8} {'Аномалии':>9} {'Качество':>8} {'Сдвиг, м':>9}"
+        f"{'На сетке восстановлено':>22} {'Пропуски':>8} {'Аномалии':>9} {'Качество':>8} {'Сдвиг, м':>9}"
     )
     for row in rows:
         ratio = row["quality_ratio"]
@@ -27,8 +27,8 @@ def print_report(rows):
         quality = f"{ratio:.1%}" if ratio is not None else "—"
         offset = f"{shift:+.3f}" if shift is not None else "—"
         print(
-            f"{row['code']:<16} {row['runs']:>7} {row['accepted']:>9} {row['rejected']:>10} "
-            f"{row['missing']:>8} {row['anomalies']:>9} {quality:>8} {offset:>9}"
+            f"{row['code']:<16} {row['runs']:>7} {row['accepted'] if row['accepted'] is not None else '—':>9} {row['rejected'] if row['rejected'] is not None else '—':>10} "
+            f"{row['reconstructed'] if row['reconstructed'] is not None else '—':>22} {row['missing']:>8} {row['anomalies']:>9} {quality:>8} {offset:>9}"
         )
 
 

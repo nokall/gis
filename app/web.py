@@ -96,6 +96,41 @@ def anomaly_catalog():
     ), status
 
 
+@app.get("/alignment/<well>")
+def alignment(well):
+    try:
+        with db.connection(retries=1) as conn:
+            cur = conn.cursor(as_dict=True)
+            selected, = storage.select_wells(cur, well)
+            cur.execute("""
+                SELECT id, ref_run_id, ref_curve, shift_m, step_m, source_file
+                FROM dbo.run WHERE well_id = %s AND ref_run_id IS NOT NULL AND ref_curve IS NOT NULL
+                ORDER BY uploaded_at DESC, id DESC
+            """, (selected["id"],))
+            runs = cur.fetchall()
+            run_id = request.args.get("run", type=int)
+            run = next((r for r in runs if r["id"] == run_id), None) if run_id else next(iter(runs), None)
+            chart = None
+            if run:
+                name = selected["schema_name"]
+                curve = run["ref_curve"]
+                reference = storage.load_series(cur, name, run["ref_run_id"], curve)
+                target = storage.load_series(cur, name, run["id"], curve)
+                if reference and target:
+                    cur.execute("SELECT step_m FROM dbo.run WHERE id = %s", (run["ref_run_id"],))
+                    ref_step = cur.fetchone()["step_m"]
+                    anomalies = storage.fetch_anomalies(cur, well, source_file=run["source_file"])
+                    from app.alignment_plot import alignment_chart
+                    chart = alignment_chart(reference, target, ref_step, run, anomalies)
+        return render_template("alignment.html", well=well, runs=runs, run=run, chart=chart)
+    except ValueError as exc:
+        flash(str(exc), "error")
+    except Exception:
+        app.logger.exception("Cannot read alignment")
+        flash("Не удалось получить данные сопоставления из SQL Server.", "error")
+    return redirect(url_for("index"))
+
+
 @app.post("/process")
 def process():
     well = _selection(request.form)
@@ -113,7 +148,7 @@ def process():
             else:
                 flash(
                     f"{stats['well']}: принято {stats['accepted']}, отклонено {stats['rejected']}, "
-                    f"пропусков {stats['missing']}, сдвиг {stats['shift_m']:+.3f} м.",
+                    f"пропусков {stats['missing']}, восстановлено на сетке {stats['reconstructed']}, сдвиг {stats['shift_m']:+.3f} м.",
                     "success",
                 )
                 for warning in stats["warnings"]:
@@ -127,7 +162,7 @@ def process():
             flash(f"Найдено аномалий: {sum(counts.values())}.", "success")
         elif action == "export":
             export_to_1c(well)
-            flash("Отчёты сохранены в exchange/out.", "success")
+            flash(f"Выгрузка для регистров 1С: exchange/out/gis_snapshot{export_suffix(well)}.json. Также сохранены два CSV.", "success")
         else:
             raise ValueError("Неизвестная операция")
     except ValueError as exc:

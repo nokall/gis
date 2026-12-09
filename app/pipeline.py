@@ -47,13 +47,13 @@ class ProcessedRun:
     stats: dict[str, int | float | bool | None]
 
 
-def _grid_curves(series, grid, max_gap, shift=0.0):
+def _grid_curves(series, grid, max_gap, shift=0.0, counters=None):
     return {
         name: resample(
             apply_shift(xs, shift), values, grid,
             mode="nearest" if limit.kind == "categorical" else "linear",
             max_gap=max_gap,
-            period=360 if limit.kind == "angle" else None,
+            period=360 if limit.kind == "angle" else None, counters=counters,
         )
         for name, (limit, xs, values) in series.items()
     }
@@ -119,6 +119,7 @@ def process_las(
     ]
     warnings = ["Строки замера отсортированы по возрастанию глубины."] if cleaned.reordered else []
     missing = 0
+    rejected_values = 0
     series = {}
     unknown = set()
     for column, curve in enumerate(las.curves[1:], 1):
@@ -144,6 +145,7 @@ def process_las(
                 continue
             error = check_value(value, limit)
             if error:
+                rejected_values += 1
                 rejections.append(Rejection(name, depth, *error))
             else:
                 xs.append(depth)
@@ -152,7 +154,8 @@ def process_las(
 
     max_gap = max_gap_steps * step
     grid = make_grid(depths[0], depths[-1], step)
-    curves = _grid_curves(series, grid, max_gap)
+    counters = {"reconstructed": 0}
+    curves = _grid_curves(series, grid, max_gap, counters=counters)
     ref_curve, estimate = None, None
     shift = 0.0
     if reference_loader is not None:
@@ -163,7 +166,8 @@ def process_las(
             shift = estimate.shift_m
     if shift:
         grid = make_grid(depths[0] - shift, depths[-1] - shift, step)
-        curves = _grid_curves(series, grid, max_gap, shift)
+        counters["reconstructed"] = 0
+        curves = _grid_curves(series, grid, max_gap, shift, counters)
         rejections = [
             replace(item, depth_m=item.depth_m - shift) if item.depth_m is not None else item
             for item in rejections
@@ -172,8 +176,9 @@ def process_las(
     stats = {
         "rows_total": len(las.rows), "rows_kept": len(depths), "depth_dups": cleaned.dups,
         "dropped_rows": len(cleaned.dropped), "missing": missing,
-        "accepted": sum(value is not None for values in curves.values() for value in values),
-        "rejected": len(rejections), "grid_points": len(grid),
+        "accepted": sum(len(values) for _, _, values in series.values()),
+        "reconstructed": counters["reconstructed"],
+        "rejected": rejected_values, "grid_points": len(grid),
         "depth_reversed": cleaned.reversed_input, "depth_reordered": cleaned.reordered,
         "shift_estimated": estimate.shift_m if estimate else None,
     }

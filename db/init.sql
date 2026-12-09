@@ -40,6 +40,9 @@ IF COL_LENGTH('dbo.run', 'n_rows') IS NULL ALTER TABLE dbo.run ADD n_rows INT NU
 IF COL_LENGTH('dbo.run', 'n_missing') IS NULL ALTER TABLE dbo.run ADD n_missing INT NULL;
 IF COL_LENGTH('dbo.run', 'n_dup_depth') IS NULL ALTER TABLE dbo.run ADD n_dup_depth INT NULL;
 IF COL_LENGTH('dbo.run', 'analyzed_at') IS NULL ALTER TABLE dbo.run ADD analyzed_at DATETIME2 NULL;
+IF COL_LENGTH('dbo.run', 'n_accepted') IS NULL ALTER TABLE dbo.run ADD n_accepted BIGINT NULL;
+IF COL_LENGTH('dbo.run', 'n_rejected') IS NULL ALTER TABLE dbo.run ADD n_rejected BIGINT NULL;
+IF COL_LENGTH('dbo.run', 'n_reconstructed') IS NULL ALTER TABLE dbo.run ADD n_reconstructed BIGINT NULL;
 IF COL_LENGTH('dbo.run', 'grid_start_m') IS NULL ALTER TABLE dbo.run ADD grid_start_m FLOAT NULL;
 IF COL_LENGTH('dbo.run', 'grid_points') IS NULL ALTER TABLE dbo.run ADD grid_points INT NULL;
 GO

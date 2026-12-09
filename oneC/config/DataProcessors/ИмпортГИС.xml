@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.21">
+  <DataProcessor uuid="d7bfb1d8-a2ad-45c2-a801-0a2135cf3cee">
+    <InternalInfo>
+      <xr:GeneratedType name="DataProcessorObject.ИмпортГИС" category="Object">
+        <xr:TypeId>b38762bb-578b-4be4-bcdc-2e1ad7bba635</xr:TypeId>
+        <xr:ValueId>3ac8791b-77cc-4a9a-afe7-667fe548f7b0</xr:ValueId>
+      </xr:GeneratedType>
+      <xr:GeneratedType name="DataProcessorManager.ИмпортГИС" category="Manager">
+        <xr:TypeId>62cfc19f-11e4-4b05-af87-fca006252d77</xr:TypeId>
+        <xr:ValueId>53243eb9-fc60-4ab0-ace3-6a43330b9b87</xr:ValueId>
+      </xr:GeneratedType>
+    </InternalInfo>
+    <Properties>
+      <Name>ИмпортГИС</Name>
+      <UseStandardCommands>true</UseStandardCommands>
+      <DefaultForm>DataProcessor.ИмпортГИС.Form.Форма</DefaultForm>
+    </Properties>
+    <ChildObjects>
+      <Form>Форма</Form>
+    </ChildObjects>
+  </DataProcessor>
+</MetaDataObject>

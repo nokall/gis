@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Сопоставление · {{ well }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('index') }}">К скважинам</a></p>
+<h2>Сопоставление по глубине · {{ well }}</h2>
+{% if runs %}
+<form><label>Повторный замер <select name="run">{% for r in runs %}
+<option value="{{ r.id }}" {% if run and run.id == r.id %}selected{% endif %}>{{ r.source_file }}</option>
+{% endfor %}</select></label><button>Показать</button></form>
+{% endif %}
+{% if chart %}
+<p>Кривая {{ run.ref_curve }}. Применённый сдвиг {{ "%+.3f"|format(run.shift_m) }} м. До коррекции глубина восстановлена обратным сдвигом сохранённой кривой.</p>
+<p><b style="color:#24568a">Синяя линия</b> — опорный замер. <b style="color:#a64b13">Оранжевая линия</b> — повторный замер. Розовым выделены интервалы аномалий этой кривой.</p>
+<div style="display:flex;flex-wrap:wrap;gap:1em">
+{% for panel in chart.panels %}
+<figure style="margin:0;flex:1;min-width:260px"><figcaption>{{ panel.title }}</figcaption>
+<svg viewBox="0 0 345 480" role="img" aria-label="{{ panel.title }}. Глубина в метрах увеличивается вниз.">
+{% for y,d in chart.ticks %}<text x="0" y="{{ y+4 }}" font-size="12">{{ "%.2f"|format(d) }}</text><path d="M66 {{ y }}h255" stroke="#ccc"/>{% endfor %}
+{% for y,h in panel.bands %}<rect x="70" y="{{ y }}" width="250" height="{{ h }}" fill="#edb7be" />{% endfor %}
+<path d="{{ chart.reference }}" stroke="#24568a" fill="none" stroke-width="2.4"/>
+<path d="{{ panel.path }}" stroke="#a64b13" fill="none" stroke-width="1.4"/>
+<text x="4" y="470" font-size="12">м</text><text x="70" y="470" font-size="12">{{ "%.2f"|format(chart.low) }}</text>
+<text x="320" y="470" text-anchor="end" font-size="12">{{ "%.2f"|format(chart.high) }}</text></svg></figure>
+{% endfor %}</div>
+{% else %}<p>Для сравнения нужны два замера одной скважины с общей опорной кривой.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.21">
+  <InformationRegister uuid="fb8635b7-9f65-4aad-bee2-206c0beb8271">
+    <InternalInfo>
+      <xr:GeneratedType name="InformationRegisterRecord.СводкиГИС" category="Record">
+        <xr:TypeId>7629f023-9d7a-430f-8b1e-7498c8f11196</xr:TypeId>
+        <xr:ValueId>ab0c1c9c-b738-4df3-9ff0-b3827cd52fbb</xr:ValueId>
+      </xr:GeneratedType>
+      <xr:GeneratedType name="InformationRegisterManager.СводкиГИС" category="Manager">
+        <xr:TypeId>e5a2f96e-731c-4b27-9b2b-c67f489c8922</xr:TypeId>
+        <xr:ValueId>aecc2bf4-4b82-44ae-8e96-ed7f7d178333</xr:ValueId>
+      </xr:GeneratedType>
+      <xr:GeneratedType name="InformationRegisterSelection.СводкиГИС" category="Selection">
+        <xr:TypeId>29eb6754-ce81-4be3-b912-510054e80adf</xr:TypeId>
+        <xr:ValueId>d0174629-282e-4605-81ff-efd1c603f81a</xr:ValueId>
+      </xr:GeneratedType>
+      <xr:GeneratedType name="InformationRegisterList.СводкиГИС" category="List">
+        <xr:TypeId>ce21cbae-42b4-430c-9535-00879b505cdf</xr:TypeId>
+        <xr:ValueId>bd15a4b2-d408-487e-b3f0-9b36a965b9a7</xr:ValueId>
+      </xr:GeneratedType>
+      <xr:GeneratedType name="InformationRegisterRecordSet.СводкиГИС" category="RecordSet">
+        <xr:TypeId>b45b9971-be9f-4bbd-bc3a-3674edf733a0</xr:TypeId>
+        <xr:ValueId>b9c55691-c4ad-4c03-bf5a-e943a8d424f6</xr:ValueId>
+      </xr:GeneratedType>
+      <xr:GeneratedType name="InformationRegisterRecordKey.СводкиГИС" category="RecordKey">
+        <xr:TypeId>30a55589-0b93-473a-bf6b-cb0beba8d10a</xr:TypeId>
+        <xr:ValueId>04994c5a-34a3-4a92-872d-1bf4bb9f4c51</xr:ValueId>
+      </xr:GeneratedType>
+      <xr:GeneratedType name="InformationRegisterRecordManager.СводкиГИС" category="RecordManager">
+        <xr:TypeId>992e3d20-d650-4b17-bab1-c9e71799982f</xr:TypeId>
+        <xr:ValueId>40e1f292-97f8-439e-92b0-6a8be9e80a89</xr:ValueId>
+      </xr:GeneratedType>
+    </InternalInfo>
+    <Properties>
+      <Name>СводкиГИС</Name>
+      <InformationRegisterPeriodicity>Nonperiodical</InformationRegisterPeriodicity>
+      <WriteMode>Independent</WriteMode>
+    </Properties>
+    <ChildObjects>
+      <Resource uuid="9ad09f08-6499-4460-a74d-048ceb22b058">
+        <Properties>
+          <Name>Принято</Name>
+          <Type>
+            <v8:Type>xs:decimal</v8:Type>
+            <v8:NumberQualifiers>
+              <v8:Digits>19</v8:Digits>
+              <v8:FractionDigits>0</v8:FractionDigits>
+              <v8:AllowedSign>Any</v8:AllowedSign>
+            </v8:NumberQualifiers>
+          </Type>
+        </Properties>
+      </Resource>
+      <Resource uuid="5a1c98c3-cbac-43cd-a5f4-2319d1c122e4">
+        <Properties>
+          <Name>Отклонено</Name>
+          <Type>
+            <v8:Type>xs:decimal</v8:Type>
+            <v8:NumberQualifiers>
+              <v8:Digits>19</v8:Digits>
+              <v8:FractionDigits>0</v8:FractionDigits>
+              <v8:AllowedSign>Any</v8:AllowedSign>
+            </v8:NumberQualifiers>
+          </Type>
+        </Properties>
+      </Resource>
+      <Resource uuid="e53c1ab4-ea98-4c38-9210-c16faa9e1423">
+        <Properties>
+          <Name>Пропуски</Name>
+          <Type>
+            <v8:Type>xs:decimal</v8:Type>
+            <v8:NumberQualifiers>
+              <v8:Digits>19</v8:Digits>
+              <v8:FractionDigits>0</v8:FractionDigits>
+              <v8:AllowedSign>Any</v8:AllowedSign>
+            </v8:NumberQualifiers>
+          </Type>
+        </Properties>
+      </Resource>
+      <Resource uuid="9251940e-d1ac-4f79-9996-e40dab90d1d9">
+        <Properties>
+          <Name>Восстановлено</Name>
+          <Type>
+            <v8:Type>xs:decimal</v8:Type>
+            <v8:NumberQualifiers>
+              <v8:Digits>19</v8:Digits>
+              <v8:FractionDigits>0</v8:FractionDigits>
+              <v8:AllowedSign>Any</v8:AllowedSign>
+            </v8:NumberQualifiers>
+          </Type>
+        </Properties>
+      </Resource>
+      <Resource uuid="3af4546a-6004-4566-8b50-46e94da89a72">
+        <Properties>
+          <Name>Замеры</Name>
+          <Type>
+            <v8:Type>xs:decimal</v8:Type>
+            <v8:NumberQualifiers>
+              <v8:Digits>19</v8:Digits>
+              <v8:FractionDigits>0</v8:FractionDigits>
+              <v8:AllowedSign>Any</v8:AllowedSign>
+            </v8:NumberQualifiers>
+          </Type>
+        </Properties>
+      </Resource>
+      <Resource uuid="bf700a2b-cf2d-4195-9b4f-69bc2bfd31e8">
+        <Properties>
+          <Name>Аномалии</Name>
+          <Type>
+            <v8:Type>xs:decimal</v8:Type>
+            <v8:NumberQualifiers>
+              <v8:Digits>19</v8:Digits>
+              <v8:FractionDigits>0</v8:FractionDigits>
+              <v8:AllowedSign>Any</v8:AllowedSign>
+            </v8:NumberQualifiers>
+          </Type>
+        </Properties>
+      </Resource>
+      <Resource uuid="02427fc9-f0f4-49a3-84c7-39a73a1753af">
+        <Properties>
+          <Name>ЕстьСтатистика</Name>
+          <Type>
+            <v8:Type>xs:decimal</v8:Type>
+            <v8:NumberQualifiers>
+              <v8:Digits>19</v8:Digits>
+              <v8:FractionDigits>0</v8:FractionDigits>
+              <v8:AllowedSign>Any</v8:AllowedSign>
+            </v8:NumberQualifiers>
+          </Type>
+        </Properties>
+      </Resource>
+      <Dimension uuid="cd5ad12c-ceb1-47ed-b312-5c3ea1807ae4">
+        <Properties>
+          <Name>Скважина</Name>
+          <Type>
+            <v8:Type>xs:string</v8:Type>
+            <v8:StringQualifiers>
+              <v8:Length>64</v8:Length>
+              <v8:AllowedLength>Variable</v8:AllowedLength>
+            </v8:StringQualifiers>
+          </Type>
+        </Properties>
+      </Dimension>
+    </ChildObjects>
+  </InformationRegister>
+</MetaDataObject>

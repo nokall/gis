@@ -40,6 +40,9 @@ def test_cleaning_preserves_row_association_and_counts_missing():
     assert "Строки замера отсортированы по возрастанию глубины." in run.warnings
     assert run.stats["depth_reordered"]
     assert run.stats["missing"] == 1
+    assert run.stats["accepted"] == 2
+    assert run.stats["rejected"] == 0
+    assert run.stats["reconstructed"] == 1
     assert run.stats["depth_dups"] == 1
     assert run.curves == {"GR": [50, 55, 60]}
     assert [item.code for item in run.rejections] == ["BAD_DEPTH", "DUP_DEPTH", "UNKNOWN_CURVE"]
@@ -73,3 +76,12 @@ def test_reference_alignment_and_low_correlation():
     assert low.stats["shift_estimated"] == 0.5
     assert low.shift_corr < 0.999
     assert any("границы поиска" in warning for warning in low.warnings)
+
+
+@pytest.mark.boundary
+def test_restored_values_do_not_hide_missing_or_invalid_source_measurements():
+    run = process_las(make_las([[1, 50], [2, -50000], [3, None], [4, 80]]), LIMITS)
+    assert run.stats["accepted"] == 2
+    assert run.stats["rejected"] == run.stats["missing"] == 1
+    assert run.stats["reconstructed"] == 2
+    assert run.curves["GR"] == [50, 60, 70, 80]

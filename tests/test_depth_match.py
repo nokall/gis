@@ -58,3 +58,14 @@ def test_correlation_failure_reasons_and_search_limit():
     assert ncc_shift(depths[:5], ref[:5], depths, ref, 0.5, 5).reason == "short_overlap"
     flat = [1] * len(depths)
     assert ncc_shift(depths, flat, depths, flat, 0.5, 5).reason == "flat_signal"
+
+
+@pytest.mark.boundary
+@pytest.mark.parametrize("direction", [-1, 1])
+@pytest.mark.parametrize("limit,expected", [(0, 0), (0.25, 0), (0.8, 0.5), (1, 1)])
+def test_fractional_search_limit(direction, limit, expected):
+    depths = make_grid(0, 100, 0.5)
+    signal = [math.sin(d / 4) + 0.4 * math.cos(d / 2.5) for d in depths]
+    shifted = [d + direction for d in depths]
+    result = ncc_shift(depths, signal, shifted, signal, 0.5, limit)
+    assert result.shift_m == direction * expected

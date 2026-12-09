@@ -31,18 +31,18 @@
             <table>
                 <thead><tr>
                     <th>Скважина</th><th>Схема</th><th>Замеры</th><th>Принято</th><th>Отклонено</th>
-                    <th>Пропуски</th><th>Аномалии</th><th>Качество</th><th>Сдвиг, м</th>
+                    <th>Восстановлено на сетке</th><th>Пропуски</th><th>Аномалии</th><th>Доля принятых исходных значений</th><th>Сдвиг, м</th>
                 </tr></thead>
                 <tbody>
                     {% for row in wells %}
                     <tr>
-                        <td><a href="{{ url_for('anomaly_catalog', well=row.code) }}">{{ row.code }}</a></td>
-                        <td>{{ row.schema or "—" }}</td><td>{{ row.runs }}</td><td>{{ row.accepted }}</td>
-                        <td>{{ row.rejected }}</td><td>{{ row.missing }}</td><td><a href="{{ url_for('anomaly_catalog', well=row.code) }}">{{ row.anomalies }}</a></td>
+                        <td><a href="{{ url_for('anomaly_catalog', well=row.code) }}">{{ row.code }}</a>{% if row.runs > 1 %}<br><a href="{{ url_for('alignment', well=row.code) }}">Сопоставление</a>{% endif %}</td>
+                        <td>{{ row.schema or "—" }}</td><td>{{ row.runs }}</td><td>{{ row.accepted if row.accepted is not none else '—' }}</td>
+                        <td>{{ row.rejected if row.rejected is not none else '—' }}</td><td>{{ row.reconstructed if row.reconstructed is number else '—' }}</td><td>{{ row.missing }}</td><td><a href="{{ url_for('anomaly_catalog', well=row.code) }}">{{ row.anomalies }}</a></td>
                         <td>{{ "%.1f%%"|format(100 * row.quality_ratio) if row.quality_ratio is not none else "—" }}</td>
                         <td>{{ "%+.3f"|format(row.last_shift_m) if row.last_shift_m is not none else "—" }}</td>
                     </tr>
-                    {% else %}<tr><td colspan="9">Скважин пока нет.</td></tr>{% endfor %}
+                    {% else %}<tr><td colspan="10">Скважин пока нет.</td></tr>{% endfor %}
                 </tbody>
             </table>
         </div>
