@@ -3,18 +3,20 @@
         <div class="card">
             <h2>Обработка LAS</h2>
             <form method="post" action="{{ url_for('process') }}">
-                <label for="filename">LAS-файл</label>
+                <div class="fields">
+                <label for="filename">LAS-файл
                 <select name="filename" id="filename">
                     <option value="">Выберите файл</option>
                     {% for file in files %}<option value="{{ file }}">{{ file }}</option>{% endfor %}
-                </select>
-                <label for="well">Скважина</label>
+                </select></label>
+                <label for="well">Скважина
                 <select name="well" id="well">
                     <option value="__all__">Все скважины</option>
                     {% for row in wells %}
                     <option value="{{ row.code }}"{% if well == row.code %} selected{% endif %}>{{ row.code }}</option>
                     {% endfor %}
-                </select>
+                </select></label>
+                </div>
                 <label><input type="checkbox" name="force" value="1"> Пересчитать у уже проверенных</label>
                 <div class="actions">
                     <button name="action" value="ingest">Загрузить (очистка + сопоставление)</button>
@@ -25,8 +27,10 @@
             </form>
         </div>
 
-        <p><a href="{{ url_for('anomaly_catalog') }}">Все аномалии</a></p>
+        <div class="section-heading">
         <h2>Скважины</h2>
+        <a href="{{ url_for('anomaly_catalog') }}">Все аномалии</a>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead><tr>

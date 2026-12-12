@@ -1,0 +1,20 @@
+name: Тесты
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Собрать образ проекта
+        run: docker build --tag gis-tests .
+      - name: Запустить все тесты
+        run: docker run --rm gis-tests python -m pytest -q
