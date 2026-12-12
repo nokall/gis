@@ -1,1 +1,0 @@
--- Reset the project database with: python -m app.main reset --yes\n
